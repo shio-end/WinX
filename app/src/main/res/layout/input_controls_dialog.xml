@@ -34,6 +34,18 @@
         android:text="@string/show_touchscreen_controls" />
 
     <CheckBox
+        android:id="@+id/winxDirect"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/winx_direct" />
+
+    <CheckBox
+        android:id="@+id/winxPointer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/winx_pointer" />
+
+    <CheckBox
         android:id="@+id/CBRelativeMouseMovement"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
