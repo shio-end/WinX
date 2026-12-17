@@ -1,5 +1,9 @@
 # WinX for Android
 
+**รุ่นใหม่ [WinX Ludashi 0.2.0-alpha](https://github.com/shio-end/WinX/tree/ludashi)** ใช้ Proton 11 ARM64EC และ FEXCore สำหรับ Android 9+ ARM64 [ดาวน์โหลด APK](https://github.com/shio-end/WinX/raw/refs/heads/ludashi-apk/WinX-Ludashi-0.2.0-alpha-arm64.apk) ติดตั้งคู่กับรุ่นเดิมได้โดยแยกเซฟภายในแอป
+
+## รุ่นเดิม 0.1.3
+
 WinX 0.1.3-alpha เป็นแอปรันเกม Windows บน Android 8 ขึ้นไป สำหรับเครื่อง ARM64 ที่รองรับไลบรารีแบบ 4 KB และ Vulkan ที่เข้ากันได้ แอปใช้ Wine 10.10 และ Box64 0.4.4
 
 [แผนพัฒนาเอนจิน WinX และเกณฑ์เทียบกับ Winlator](ROADMAP.md)
