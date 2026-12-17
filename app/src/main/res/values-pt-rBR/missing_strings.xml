@@ -1,0 +1,19 @@
+<resources>
+    <string name="audio_buffer_bytes">%1$d B</string>
+    <string name="audio_latency_ms">%1$d ms</string>
+    <string name="extreme">Extremo</string>
+    <string name="app_info_updates">Atualizações do aplicativo</string>
+    <string name="app_info_installed">Versão instalada</string>
+    <string name="app_info_channel">Canal de atualização</string>
+    <string name="app_info_stable">Estável</string>
+    <string name="app_info_development">Desenvolvimento</string>
+    <string name="app_info_dev_description">Versões experimentais do GitHub Actions.</string>
+    <string name="app_info_stable_description">Receber apenas versões estáveis.</string>
+    <string name="app_info_download_install">Baixar e instalar</string>
+    <string name="app_info_check_updates">Verificar atualizações</string>
+    <string name="app_info_report_issue">Relatar problema</string>
+    <string name="app_info_close">Fechar</string>
+    <string name="app_info_developed_by">Desenvolvido por</string>
+    <string name="app_info_maintainer">Mantenedor</string>
+    <string name="app_info_forked_from">Baseado em</string>
+</resources>

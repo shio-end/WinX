@@ -1,26 +1,11 @@
 <resources>
-    <string name="winx_auto">ปรับกราฟิกตามเครื่องและแสดง FPS ขณะเล่น</string>
     <string name="winx_open">เลือกไฟล์ .exe</string>
-    <string name="winx_hint">วางโฟลเดอร์เกมที่แตกไฟล์แล้วไว้ใน Download จากนั้นเปิดไดรฟ์ D: แล้วแตะไฟล์ .exe ของเกมหรือตัวติดตั้ง</string>
-    <string name="winx_error">สร้างระบบเกมไม่ได้ โปรดตรวจพื้นที่ว่างแล้วลองอีกครั้ง</string>
-    <string name="winx_unreadable">ไม่พบไฟล์เกมหรือไม่มีสิทธิ์อ่าน</string>
-    <string name="winx_2d">เกม 2D • เน้นความเข้ากันได้ (WineD3D + VirGL)</string>
-    <string name="winx_performance">ใช้ค่าของโปรไฟล์เกม (Performance)</string>
-    <string name="winx_report">ข้อมูลการเปิดเกม</string>
-    <string name="winx_stopped">Wine หยุดทำงาน (รหัส %1$d) ลองเปิดใหม่ด้วยอีกโหมด</string>
-    <string name="winx_status">WinHandler %1$s • หน้าต่างแอป %2$s</string>
-    <string name="winx_fast_2d">เกม 2D • เปิดเร็ว (แคช Box64)</string>
-    <string name="winx_direct">แตะตำแหน่งที่ต้องการคลิก</string>
-    <string name="winx_pointer">ใช้ลูกศร WinX เสมอ</string>
-    <string name="winx_screen">กำลังเตรียมหน้าจอ</string>
-    <string name="winx_files">กำลังเตรียมไฟล์ Windows</string>
-    <string name="winx_graphics">กำลังเตรียมกราฟิก</string>
-    <string name="winx_wine">กำลังเปิด Wine</string>
-    <string name="winx_game">กำลังรอหน้าต่างเกม</string>
-    <string name="winx_timer">%1$s  •  %2$d:%3$02d  •  แตะดูรายละเอียด</string>
-    <string name="winx_check">ทดสอบภาพ 2D สัมผัส และเสียง</string>
-    <string name="winx_draw">วาดภาพแอปครั้งแรก   %1$s  •  รอบก่อน   %2$s</string>
-    <string name="winx_intervals">ช่วงห่างการวาด GL (%1$d)   P50 %2$.1f ms   P99 %3$.1f ms\nข้ามชั้นภาพที่ถูกบัง   %4$d ครั้ง</string>
-    <string name="winx_x86">Windows 32 บิต (x86 รุ่นทดลอง)</string>
-    <string name="winx_first_frame">กำลังรอภาพแรกของแอป</string>
+    <string name="winx_touch">แตะเพื่อคลิก</string>
+    <string name="winx_quick">เริ่มใช้สำหรับเกม 2D</string>
+    <string name="winx_preparing">กำลังเตรียมไฟล์ Windows</string>
+    <string name="winx_profile">กำลังสร้างโปรไฟล์เกม…</string>
+    <string name="winx_advanced">ตั้งค่าขั้นสูง</string>
+    <string name="winx_hint">วางโฟลเดอร์เกมใน Download โดยเก็บไฟล์ข้อมูลไว้ข้างไฟล์ .exe</string>
+    <string name="winx_retry">ลองติดตั้งอีกครั้ง</string>
+    <string name="winx_launch">กำลังเปิดเกม</string>
 </resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="winx_open">Open .exe</string>
+    <string name="winx_touch">Tap to click</string>
+    <string name="winx_quick">Set up for 2D games</string>
+    <string name="winx_preparing">Preparing Windows files</string>
+    <string name="winx_profile">Creating a game profile…</string>
+    <string name="winx_advanced">Advanced setup</string>
+    <string name="winx_hint">Game folder in Download • Keep the data files next to the .exe</string>
+    <string name="winx_retry">Retry setup</string>
+    <string name="winx_launch">Starting game</string>
+</resources>

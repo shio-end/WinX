@@ -1,0 +1,11 @@
+<resources>
+    <string name="winx_open">Abrir .exe</string>
+    <string name="winx_touch">Toque para clicar</string>
+    <string name="winx_quick">Configurar para jogos 2D</string>
+    <string name="winx_preparing">Preparando arquivos do Windows</string>
+    <string name="winx_profile">Criando um perfil de jogo…</string>
+    <string name="winx_advanced">Configuração avançada</string>
+    <string name="winx_hint">Pasta do jogo em Download • Mantenha os dados junto do arquivo .exe</string>
+    <string name="winx_retry">Tentar novamente</string>
+    <string name="winx_launch">Iniciando jogo</string>
+</resources>

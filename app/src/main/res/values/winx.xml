@@ -1,26 +1,11 @@
 <resources>
-    <string name="winx_auto">Automatic graphics profile • FPS monitor</string>
     <string name="winx_open">Open .exe</string>
-    <string name="winx_hint">Put the extracted game folder in Download. On drive D: select the game or setup .exe to run it.</string>
-    <string name="winx_error">Could not create game environment. Check free space and retry.</string>
-    <string name="winx_unreadable">Game file missing or unreadable</string>
-    <string name="winx_2d">2D compatibility (WineD3D + VirGL)</string>
-    <string name="winx_performance">Use configured profile (Performance)</string>
-    <string name="winx_report">Launch diagnostics</string>
-    <string name="winx_stopped">Wine stopped (code %1$d). Try the other launch mode.</string>
-    <string name="winx_status">WinHandler %1$s • App window %2$s</string>
-    <string name="winx_fast_2d">2D fast start (Box64 cache)</string>
-    <string name="winx_direct">Tap to click at touch position</string>
-    <string name="winx_pointer">Always use WinX pointer</string>
-    <string name="winx_screen">Preparing screen</string>
-    <string name="winx_files">Preparing Windows files</string>
-    <string name="winx_graphics">Preparing graphics</string>
-    <string name="winx_wine">Starting Wine</string>
-    <string name="winx_game">Waiting for game window</string>
-    <string name="winx_timer">%1$s  •  %2$d:%3$02d  •  Tap for details</string>
-    <string name="winx_check">Test 2D graphics, touch and sound</string>
-    <string name="winx_draw">First GL draw   %1$s  •  Previous   %2$s</string>
-    <string name="winx_intervals">GL draw intervals (%1$d)   P50 %2$.1f ms   P99 %3$.1f ms\nLayers skipped   %4$d</string>
-    <string name="winx_x86">Windows 32-bit (x86, experimental)</string>
-    <string name="winx_first_frame">Waiting for the first app frame</string>
+    <string name="winx_touch">Tap to click</string>
+    <string name="winx_quick">Set up for 2D games</string>
+    <string name="winx_preparing">Preparing Windows files</string>
+    <string name="winx_profile">Creating a game profile…</string>
+    <string name="winx_advanced">Advanced setup</string>
+    <string name="winx_hint">Game folder in Download • Keep the data files next to the .exe</string>
+    <string name="winx_retry">Retry setup</string>
+    <string name="winx_launch">Starting game</string>
 </resources>
