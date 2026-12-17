@@ -6,7 +6,7 @@ public class CursorMaterial extends ShaderMaterial {
     public static class Uniforms {
         public final Uniform xform = new Uniform("xform");
         public final Uniform viewSize = new Uniform("viewSize");
-        public final Uniform texture = new Uniform("texture");
+        public final Uniform texture = new Uniform("cursorTexture");
         public final Uniform backColor = new Uniform("backColor");
         public final Uniform foreColor = new Uniform("foreColor");
     }

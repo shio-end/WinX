@@ -311,6 +311,7 @@ public class WinHandler {
     private void handleRequest(byte requestCode, final int port) throws IOException {
         switch (requestCode) {
             case RequestCodes.INIT: {
+                if (!initReceived) activity.onWineReady();
                 initReceived = true;
 
                 synchronized (actions) {

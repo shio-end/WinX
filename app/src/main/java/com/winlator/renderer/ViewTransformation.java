@@ -1,5 +1,7 @@
 package com.winlator.renderer;
 
+import com.winlator.math.XForm;
+
 public class ViewTransformation {
     public int viewOffsetX;
     public int viewOffsetY;
@@ -10,6 +12,18 @@ public class ViewTransformation {
     public float sceneScaleY;
     public float sceneOffsetX;
     public float sceneOffsetY;
+
+    public void touchTransform(float[] matrix, int outerWidth, int outerHeight,
+                               int innerWidth, int innerHeight, boolean fullscreen) {
+        update(outerWidth, outerHeight, innerWidth, innerHeight);
+        int width = fullscreen ? outerWidth : viewWidth;
+        int height = fullscreen ? outerHeight : viewHeight;
+        float sx = (float)innerWidth / width;
+        float sy = (float)innerHeight / height;
+        // glViewport measures its vertical offset from the bottom, Android from the top.
+        int top = fullscreen ? 0 : outerHeight - viewOffsetY - viewHeight;
+        XForm.set(matrix, fullscreen ? 0 : -viewOffsetX * sx, -top * sy, sx, sy);
+    }
 
     public void update(int outerWidth, int outerHeight, int innerWidth, int innerHeight) {
         aspect = Math.min((float)outerWidth / innerWidth, (float)outerHeight / innerHeight);

@@ -65,15 +65,28 @@ public abstract class WineStartMenuCreator {
         }
     }
 
+    private static boolean menuComplete(JSONArray menu, File directory) throws JSONException {
+        for (int i = 0; i < menu.length(); i++) {
+            JSONObject item = menu.getJSONObject(i);
+            String name = item.getString("name");
+            if (item.has("children")) {
+                if (!menuComplete(item.getJSONArray("children"), new File(directory, name))) return false;
+            } else if (new File(directory, name + ".lnk").length() == 0) return false;
+        }
+        return true;
+    }
+
     public static void create(Context context, Container container) {
         File startMenuDir = container.getStartMenuDir();
         File containerStartMenuFile = new File(container.getRootDir(), ".startmenu");
-        removeOldMenu(containerStartMenuFile, startMenuDir);
-
         try {
             JSONArray data = new JSONArray(FileUtils.readString(context, "wine_startmenu.json"));
-            FileUtils.writeString(containerStartMenuFile, data.toString());
+            String menu = data.toString();
+            if (startMenuDir.isDirectory() && containerStartMenuFile.isFile()
+                    && menu.equals(FileUtils.readString(containerStartMenuFile)) && menuComplete(data, startMenuDir)) return;
+            removeOldMenu(containerStartMenuFile, startMenuDir);
             for (int i = 0; i < data.length(); i++) createMenuEntry(data.getJSONObject(i), startMenuDir);
+            FileUtils.writeString(containerStartMenuFile, menu);
         }
         catch (JSONException e) {}
     }

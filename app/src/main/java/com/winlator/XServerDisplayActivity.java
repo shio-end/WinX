@@ -19,6 +19,7 @@ import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.Spinner;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -138,12 +139,22 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     private final GameLaunch launch = new GameLaunch();
     private final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
     private boolean compatibility;
+    private boolean quick2D;
+    private static final String DIRECT_TOUCH = "winx_direct_touch";
+    private static final String SYSTEM_POINTER = "winx_system_pointer";
     private volatile boolean gameWindowSeen;
     private volatile boolean exiting;
     private AlertDialog launchReport;
-    private boolean reportIsTimeout;
-    private final Runnable startupTimeout = () -> {
-        if (!gameWindowSeen && !exiting) showLaunchReport(getString(R.string.winx_waiting), false);
+    private TextView loadingStatus;
+    private volatile int loadingStage = R.string.winx_screen;
+    private final Runnable refreshStatus = new Runnable() {
+        @Override public void run() {
+            if (exiting || gameWindowSeen || loadingStatus == null) return;
+            long seconds = launch.elapsedMillis() / 1000;
+            loadingStatus.setText(getString(R.string.winx_timer, getString(loadingStage),
+                    seconds / 60, seconds % 60));
+            loadingStatus.postDelayed(this, 1000);
+        }
     };
     public int frameRatingWindowId = -1;
     private Win32AppWorkarounds win32AppWorkarounds;
@@ -159,6 +170,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         ForegroundService.startSession(this);
 
         compatibility = getIntent().getBooleanExtra(GameLaunch.COMPATIBILITY, false);
+        quick2D = getIntent().getBooleanExtra(GameLaunch.QUICK_2D, false);
         preferences = PreferenceManager.getDefaultSharedPreferences(this);
         boolean useAndroidClipboardOnWine = preferences.getBoolean("use_android_clipboard_on_wine", false);
         clipboardManager = useAndroidClipboardOnWine ? (ClipboardManager)getSystemService(CLIPBOARD_SERVICE) : null;
@@ -253,7 +265,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             this.dxwrapperConfig = DXWrappers.parseConfigs(dxwrapper, dxwrapperConfig);
         }
 
-        preloaderDialog.show(R.string.starting_up);
+        if (container == null) preloaderDialog.show(R.string.starting_up);
 
         inputControlsManager = new InputControlsManager(this);
         xServer = new XServer(this, screenInfo);
@@ -270,16 +282,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 if (window.isRenderable() && window.attributes.isViewable() && !window.getClassName().isEmpty()) {
                     if (!desktopShown[0]) {
                         desktopShown[0] = true;
+                        launch.mark("First Wine window");
                         updateCursorVisibility();
                         preloaderDialog.closeOnUiThread();
                     }
                     if (!gameWindowSeen && !window.isDesktopWindow() && window.getWidth() >= 64
                             && window.getHeight() >= 48) {
                         gameWindowSeen = true;
-                        runOnUiThread(() -> {
-                            xServerView.removeCallbacks(startupTimeout);
-                            if (reportIsTimeout && launchReport != null) launchReport.dismiss();
-                        });
+                        launch.mark("Application window");
+                        runOnUiThread(() -> finishLoading());
                     }
                 }
 
@@ -296,9 +307,13 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         setupUI();
 
         if (container != null) {
-            launch.record(android.os.Build.MODEL + " • Android " + android.os.Build.VERSION.RELEASE);
-            launch.record(screenInfo + " • " + dxwrapper + " • " + String.join(" / ", graphicsDriver));
-            xServerView.postDelayed(startupTimeout, 30000);
+            launch.mark(android.os.Build.MODEL + " • Android " + android.os.Build.VERSION.RELEASE);
+            launch.mark(screenInfo + " • " + dxwrapper + " • " + String.join(" / ", graphicsDriver));
+            FrameLayout display = findViewById(R.id.FLXServerDisplay);
+            loadingStatus = (TextView)getLayoutInflater().inflate(R.layout.winx_loading, display, false);
+            display.addView(loadingStatus);
+            loadingStatus.setOnClickListener(v -> showLaunchReport(getString(R.string.winx_report), false));
+            refreshStatus.run();
         }
         new Thread(() -> {
             try {
@@ -307,9 +322,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 }
                 if (exiting) return;
                 if (!isGenerateWineprefix()) {
+                    launch.mark("OpenGL ready");
+                    loadingStage = R.string.winx_files;
                     setupWineSystemFiles();
+                    launch.mark("Wine files ready");
+                    loadingStage = R.string.winx_graphics;
                     extractGraphicsDriverFiles();
                     changeWineAudioDriver();
+                    launch.mark("Drivers ready");
+                    loadingStage = R.string.winx_wine;
                 }
                 if (!exiting) setupXEnvironment();
             } catch (InterruptedException e) {
@@ -321,12 +342,22 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         }, "WinX startup").start();
     }
 
+    public void onWineReady() {
+        launch.mark("WinHandler ready");
+        loadingStage = R.string.winx_game;
+    }
+
+    private void finishLoading() {
+        if (loadingStatus == null) return;
+        loadingStatus.removeCallbacks(refreshStatus);
+        loadingStatus.setVisibility(View.GONE);
+    }
+
     private void showLaunchReport(String reason, boolean stopped) {
         if (exiting || isFinishing() || isDestroyed()) return;
-        xServerView.removeCallbacks(startupTimeout);
+        if (stopped) finishLoading();
         preloaderDialog.close();
         if (launchReport != null) launchReport.dismiss();
-        reportIsTimeout = !stopped && !gameWindowSeen;
         String report = reason + "\n\n" + getString(R.string.winx_status,
                 winHandler.isReady() ? "OK" : "…", gameWindowSeen ? "OK" : "…") + "\n" + launch.details();
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
@@ -393,6 +424,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     @Override
     public void onPause() {
+        if (touchpadView != null) touchpadView.cancelGesture();
         if (gameDisplay != null) gameDisplay.stop();
         ForegroundService.onPauseSession(this);
         super.onPause();
@@ -411,7 +443,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     @Override
     protected void onDestroy() {
         exiting = true;
-        if (xServerView != null) xServerView.removeCallbacks(startupTimeout);
+        finishLoading();
         if (launchReport != null) launchReport.dismiss();
         preloaderDialog.close();
         ProcessHelper.removeAllDebugCallbacks();
@@ -423,6 +455,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     @Override
     public void onBackPressed() {
+        if (environment == null && loadingStatus != null) {
+            showLaunchReport(getString(R.string.winx_report), false);
+            return;
+        }
         if (environment != null) {
             if (!drawerLayout.isDrawerOpen(GravityCompat.START)) {
                 drawerLayout.openDrawer(GravityCompat.START);
@@ -599,10 +635,19 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
             String preset = shortcut != null ? shortcut.getExtra("box64Preset", container.getBox64Preset()) : container.getBox64Preset();
             if (compatibility) {
-                preset = Box64Preset.STABILITY;
-                envVars.put("WINEESYNC", "0");
+                preset = quick2D ? Box64Preset.INTERMEDIATE : Box64Preset.STABILITY;
+                envVars.put("WINEESYNC", quick2D ? "1" : "0");
                 envVars.put("mesa_glthread", "false");
             }
+            if (quick2D) {
+                File cache = new File(getCacheDir(), "box64-2d");
+                if (cache.isDirectory() || cache.mkdirs()) {
+                    envVars.put("BOX64_DYNACACHE", "1");
+                    envVars.put("BOX64_DYNACACHE_LIMIT", "256");
+                    envVars.put("BOX64_DYNACACHE_FOLDER", cache.getAbsolutePath());
+                }
+            }
+            launch.mark("Box64 " + preset + " / cache " + (envVars.has("BOX64_DYNACACHE") ? envVars.get("BOX64_DYNACACHE") : "0"));
             guestProgramLauncherComponent.setBox64Preset(preset);
         }
 
@@ -659,6 +704,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         }
         if (exiting) return;
         winHandler.start();
+        launch.mark("Starting Wine");
         environment.startEnvironmentComponents();
         envVars.clear();
         graphicsDriver = null;
@@ -673,7 +719,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         FrameLayout rootView = findViewById(R.id.FLXServerDisplay);
         xServerView = new XServerView(this, xServer);
         final GLRenderer renderer = xServerView.getRenderer();
-        renderer.setCursorVisible(false);
+        renderer.setCursorVisible(true);
+        renderer.setUseSystemPointer(preferences.getBoolean(SYSTEM_POINTER, compatibility || getIntent().hasExtra("exec_path")));
         renderer.setCursorColor(preferences.getInt("cursor_color", 0xffffff));
         renderer.setCursorScale(preferences.getFloat("cursor_scale", 1.0f));
         renderer.setForceWindowsFullscreen(shortcut != null && shortcut.getExtra("forceFullscreen", "0").equals("1"));
@@ -687,7 +734,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         touchpadView.setSensitivity(globalCursorSpeed);
         touchpadView.setMouseAcceleration(preferences.getBoolean("mouse_acceleration", false));
         touchpadView.setMouseAccelerationAmount(preferences.getFloat("mouse_acceleration_amount", 1.5f));
-        touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean("move_cursor_to_touchpoint", false));
+        touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean(DIRECT_TOUCH,
+                compatibility || preferences.getBoolean("move_cursor_to_touchpoint", getIntent().hasExtra("exec_path"))));
         touchpadView.setFourFingersTapCallback(() -> {
             if (!drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.openDrawer(GravityCompat.START);
         });
@@ -748,6 +796,17 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         final CheckBox cbRelativeMouseMovement = dialog.findViewById(R.id.CBRelativeMouseMovement);
         cbRelativeMouseMovement.setChecked(xServer.isRelativeMouseMovement());
 
+        CheckBox directTouch = dialog.findViewById(R.id.winxDirect);
+        directTouch.setChecked(touchpadView.isMoveCursorToTouchpoint());
+        CheckBox systemPointer = dialog.findViewById(R.id.winxPointer);
+        systemPointer.setChecked(preferences.getBoolean(SYSTEM_POINTER, compatibility || getIntent().hasExtra("exec_path")));
+        directTouch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) cbRelativeMouseMovement.setChecked(false);
+        });
+        cbRelativeMouseMovement.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) directTouch.setChecked(false);
+        });
+
         final CheckBox cbShowTouchscreenControls = dialog.findViewById(R.id.CBShowTouchscreenControls);
         cbShowTouchscreenControls.setChecked(inputControlsView.isShowTouchscreenControls());
 
@@ -765,6 +824,11 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         });
 
         dialog.setOnConfirmCallback(() -> {
+            touchpadView.cancelGesture();
+            touchpadView.setMoveCursorToTouchpoint(directTouch.isChecked());
+            xServerView.getRenderer().setUseSystemPointer(systemPointer.isChecked());
+            preferences.edit().putBoolean(DIRECT_TOUCH, directTouch.isChecked())
+                    .putBoolean(SYSTEM_POINTER, systemPointer.isChecked()).apply();
             xServer.setRelativeMouseMovement(cbRelativeMouseMovement.isChecked());
             inputControlsView.setShowTouchscreenControls(cbShowTouchscreenControls.isChecked());
             int position = sProfile.getSelectedItemPosition();

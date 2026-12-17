@@ -7,7 +7,15 @@
     <string name="winx_2d">เกม 2D • เน้นความเข้ากันได้ (WineD3D + VirGL)</string>
     <string name="winx_performance">ใช้ค่าของโปรไฟล์เกม (Performance)</string>
     <string name="winx_report">ข้อมูลการเปิดเกม</string>
-    <string name="winx_waiting">ยังไม่พบหน้าต่างเกมหลัง 30 วินาที กดตกลงเพื่อรอต่อ หรือออกแล้วลองอีกโหมด</string>
     <string name="winx_stopped">Wine หยุดทำงาน (รหัส %1$d) ลองเปิดใหม่ด้วยอีกโหมด</string>
     <string name="winx_status">WinHandler %1$s • หน้าต่างแอป %2$s</string>
+    <string name="winx_fast_2d">เกม 2D • เปิดเร็ว (แคช Box64)</string>
+    <string name="winx_direct">แตะตำแหน่งที่ต้องการคลิก</string>
+    <string name="winx_pointer">ใช้ลูกศร WinX เสมอ</string>
+    <string name="winx_screen">กำลังเตรียมหน้าจอ</string>
+    <string name="winx_files">กำลังเตรียมไฟล์ Windows</string>
+    <string name="winx_graphics">กำลังเตรียมกราฟิก</string>
+    <string name="winx_wine">กำลังเปิด Wine</string>
+    <string name="winx_game">กำลังรอหน้าต่างเกม</string>
+    <string name="winx_timer">%1$s  •  %2$d:%3$02d  •  แตะดูรายละเอียด</string>
 </resources>

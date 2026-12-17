@@ -9,8 +9,19 @@ import java.io.File;
 import java.util.ArrayDeque;
 
 final class GameLaunch {
+    static final String QUICK_2D = "winx_quick_2d";
     static final String COMPATIBILITY = "winx_compatibility";
     private final ArrayDeque<String> messages = new ArrayDeque<>();
+    private final long started = System.nanoTime();
+    private final StringBuilder milestones = new StringBuilder();
+
+    long elapsedMillis() {
+        return (System.nanoTime() - started) / 1_000_000;
+    }
+
+    synchronized void mark(String stage) {
+        milestones.append(elapsedMillis()).append(" ms  ").append(stage).append('\n');
+    }
 
     static void choose(Activity activity, Intent intent, String path) {
         File game = new File(path);
@@ -20,9 +31,11 @@ final class GameLaunch {
         }
         new AlertDialog.Builder(activity)
                 .setTitle(game.getName())
-                .setItems(new String[]{activity.getString(R.string.winx_2d),
+                .setItems(new String[]{activity.getString(R.string.winx_fast_2d),
+                        activity.getString(R.string.winx_2d),
                         activity.getString(R.string.winx_performance)}, (dialog, index) -> {
-                    intent.putExtra(COMPATIBILITY, index == 0);
+                    intent.putExtra(COMPATIBILITY, index < 2);
+                    intent.putExtra(QUICK_2D, index == 0);
                     activity.startActivity(intent);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -36,6 +49,6 @@ final class GameLaunch {
     }
 
     synchronized String details() {
-        return String.join("\n", messages);
+        return milestones.toString() + String.join("\n", messages);
     }
 }

@@ -135,7 +135,7 @@ public class SettingsFragment extends Fragment {
         rgAppTheme.check(oldAppThemeId);
 
         final CheckBox cbMoveCursorToTouchpoint = view.findViewById(R.id.CBMoveCursorToTouchpoint);
-        cbMoveCursorToTouchpoint.setChecked(preferences.getBoolean("move_cursor_to_touchpoint", false));
+        cbMoveCursorToTouchpoint.setChecked(preferences.getBoolean("winx_direct_touch", preferences.getBoolean("move_cursor_to_touchpoint", true)));
 
         final CheckBox cbCapturePointerOnExternalMouse = view.findViewById(R.id.CBCapturePointerOnExternalMouse);
         cbCapturePointerOnExternalMouse.setChecked(preferences.getBoolean("capture_pointer_on_external_mouse", true));
@@ -234,7 +234,7 @@ public class SettingsFragment extends Fragment {
             editor.putString("soundfont", sSoundFont.getSelectedItem().toString());
             editor.putString("box64_version", StringUtils.parseIdentifier(sBox64Version.getSelectedItem()));
             editor.putString("box64_preset", Box64PresetManager.getSpinnerSelectedId(sBox64Preset));
-            editor.putBoolean("move_cursor_to_touchpoint", cbMoveCursorToTouchpoint.isChecked());
+            editor.putBoolean("winx_direct_touch", cbMoveCursorToTouchpoint.isChecked());
             editor.putBoolean("capture_pointer_on_external_mouse", cbCapturePointerOnExternalMouse.isChecked());
             editor.putBoolean("mouse_acceleration", cbMouseAcceleration.isChecked());
             editor.putFloat("mouse_acceleration_amount", sbMouseAccelerationAmount.getValue());

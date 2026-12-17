@@ -58,10 +58,11 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
     private final Drawable rootCursorDrawable;
     private final ArrayList<RenderableWindow> renderableWindows = new ArrayList<>();
     private boolean forceWindowsFullscreen;
-    private boolean fullscreen = false;
+    private volatile boolean fullscreen = false;
     private boolean toggleFullscreen = false;
     protected boolean viewportNeedsUpdate = true;
-    private boolean cursorVisible = true;
+    private volatile boolean cursorVisible = true;
+    private volatile boolean useSystemPointer;
     private float cursorScale = 1.0f;
     private int cursorBackColor = 0xffffff;
     private int cursorForeColor = 0x000000;
@@ -275,10 +276,12 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
             short x = xServer.pointer.getClampedX();
             short y = xServer.pointer.getClampedY();
 
-            if (cursor != null) {
-                if (cursor.isVisible()) renderCursorDrawable(cursor.cursorImage, x - cursor.hotSpotX, y - cursor.hotSpotY);
+            if (useSystemPointer || cursor == null) {
+                renderCursorDrawable(rootCursorDrawable, x, y);
+            } else if (cursor.isVisible()) {
+                renderCursorDrawable(cursor.cursorImage, x - Math.round(cursor.hotSpotX * cursorScale),
+                        y - Math.round(cursor.hotSpotY * cursorScale));
             }
-            else renderCursorDrawable(rootCursorDrawable, x, y);
         }
 
         quadVertices.disable();
@@ -359,6 +362,11 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
                 break;
             }
         }
+    }
+
+    public void setUseSystemPointer(boolean enabled) {
+        useSystemPointer = enabled;
+        xServerView.requestRender();
     }
 
     public void setCursorVisible(boolean cursorVisible) {
