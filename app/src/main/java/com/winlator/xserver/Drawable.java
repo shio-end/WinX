@@ -48,6 +48,7 @@ public class Drawable extends XResource {
     }
 
     public void setOffscreenStorage(boolean offscreenStorage) {
+        if (this.offscreenStorage && !offscreenStorage && texture != null) texture.setNeedsUpdate(true);
         this.offscreenStorage = offscreenStorage;
     }
 
@@ -115,7 +116,8 @@ public class Drawable extends XResource {
         this.data.rewind();
         data.rewind();
 
-        forceUpdate();
+        if (depth == 24 || depth == 32) updateRegion(dstX, dstY, width, height);
+        else forceUpdate();
     }
 
     public ByteBuffer getImage(short x, short y, short width, short height) {
@@ -154,7 +156,7 @@ public class Drawable extends XResource {
         this.data.rewind();
         drawable.data.rewind();
 
-        forceUpdate();
+        updateRegion(dstX, dstY, width, height);
     }
 
     public void fillColor(int color) {
@@ -170,7 +172,16 @@ public class Drawable extends XResource {
 
         fillRect((short)x, (short)y, (short)width, (short)height, color, this.getStride(), this.data);
         this.data.rewind();
-        forceUpdate();
+        updateRegion(x, y, width, height);
+    }
+
+    private void updateRegion(int x, int y, int width, int height) {
+        if (!offscreenStorage || useSharedData) {
+            synchronized (renderLock) {
+                texture.markRegion(x, y, width, height);
+            }
+            if (onDrawListener != null) onDrawListener.run();
+        }
     }
 
     public void drawLines(int color, int lineWidth, short... points) {
@@ -202,7 +213,7 @@ public class Drawable extends XResource {
 
     public void forceUpdate() {
         if (!offscreenStorage || useSharedData) {
-            texture.setNeedsUpdate(true);
+            synchronized (renderLock) { texture.setNeedsUpdate(true); }
             if (onDrawListener != null) onDrawListener.run();
         }
     }

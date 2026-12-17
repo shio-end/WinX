@@ -18,4 +18,9 @@
     <string name="winx_wine">Starting Wine</string>
     <string name="winx_game">Waiting for game window</string>
     <string name="winx_timer">%1$s  •  %2$d:%3$02d  •  Tap for details</string>
+    <string name="winx_check">Test 2D graphics, touch and sound</string>
+    <string name="winx_draw">First GL draw   %1$s  •  Previous   %2$s</string>
+    <string name="winx_intervals">GL draw intervals (%1$d)   P50 %2$.1f ms   P99 %3$.1f ms\nLayers skipped   %4$d</string>
+    <string name="winx_x86">Windows 32-bit (x86, experimental)</string>
+    <string name="winx_first_frame">Waiting for the first app frame</string>
 </resources>

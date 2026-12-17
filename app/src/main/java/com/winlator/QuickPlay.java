@@ -30,13 +30,17 @@ final class QuickPlay {
     }
 
     static void open(MainActivity activity, ContainerManager manager) {
+        open(activity, manager, false);
+    }
+
+    static void open(MainActivity activity, ContainerManager manager, boolean check) {
         if (!RootFS.find(activity).isValid()) {
             RootFSInstaller.installIfNeeded(activity);
             return;
         }
         Container existing = find(manager);
         if (existing != null) {
-            browse(activity, existing);
+            proceed(activity, existing, check);
             return;
         }
         activity.preloaderDialog.show(R.string.creating_container);
@@ -47,11 +51,25 @@ final class QuickPlay {
                 Toast.makeText(activity, R.string.winx_error, Toast.LENGTH_LONG).show();
                 return;
             }
-            browse(activity, created);
+            proceed(activity, created, check);
         });
     }
 
-    private static void browse(MainActivity activity, Container container) {
+    private static void proceed(MainActivity activity, Container container, boolean check) {
+        if (check) {
+            new android.app.AlertDialog.Builder(activity)
+                    .setTitle(R.string.winx_check)
+                    .setItems(new String[]{"Windows 64-bit (x64)", activity.getString(R.string.winx_x86)}, (dialog, index) -> {
+                        int bits = index == 0 ? 64 : 32;
+                        android.content.Intent intent = new android.content.Intent(activity, XServerDisplayActivity.class)
+                                .putExtra("container_id", container.id)
+                                .putExtra(GameLaunch.CHECK_BITS, bits);
+                        GameLaunch.chooseMode(activity, intent, "WinXCheck" + bits + ".exe");
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
         String path = container.getDrives().equals("D:" + AppUtils.DIRECTORY_DOWNLOADS)
                 ? AppUtils.DIRECTORY_DOWNLOADS : null;
         activity.showFragment(new ContainerFileManagerFragment(container.id, path));

@@ -411,6 +411,7 @@ public class WinHandler {
                     byte[] data = new byte[requestLength];
                     socket.receive(new DatagramPacket(data, data.length));
                     String path = new String(data, StandardCharsets.UTF_8);
+                    activity.onGuestPreExec();
                     if (onPreExecListener != null) shouldExit = onPreExecListener.onPreExec(path);
                 }
                 sendPacket(port, new byte[]{(byte)(shouldExit ? 1 : 0)});

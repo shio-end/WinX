@@ -56,6 +56,8 @@ public class ContainersFragment extends Fragment {
         ((AppCompatActivity)getActivity()).getSupportActionBar().setTitle(R.string.app_name);
         view.findViewById(R.id.winxOpen).setOnClickListener(v ->
                 QuickPlay.open((MainActivity)requireActivity(), manager));
+        view.findViewById(R.id.winxCheck).setOnClickListener(v ->
+                QuickPlay.open((MainActivity)requireActivity(), manager, true));
     }
 
     @Nullable

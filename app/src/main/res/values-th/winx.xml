@@ -18,4 +18,9 @@
     <string name="winx_wine">กำลังเปิด Wine</string>
     <string name="winx_game">กำลังรอหน้าต่างเกม</string>
     <string name="winx_timer">%1$s  •  %2$d:%3$02d  •  แตะดูรายละเอียด</string>
+    <string name="winx_check">ทดสอบภาพ 2D สัมผัส และเสียง</string>
+    <string name="winx_draw">วาดภาพแอปครั้งแรก   %1$s  •  รอบก่อน   %2$s</string>
+    <string name="winx_intervals">ช่วงห่างการวาด GL (%1$d)   P50 %2$.1f ms   P99 %3$.1f ms\nข้ามชั้นภาพที่ถูกบัง   %4$d ครั้ง</string>
+    <string name="winx_x86">Windows 32 บิต (x86 รุ่นทดลอง)</string>
+    <string name="winx_first_frame">กำลังรอภาพแรกของแอป</string>
 </resources>
