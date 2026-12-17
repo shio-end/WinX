@@ -2,7 +2,6 @@ package com.winlator.xenvironment.components;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Process;
 
 import androidx.preference.PreferenceManager;
 
@@ -21,15 +20,16 @@ import com.winlator.xenvironment.EnvironmentComponent;
 import com.winlator.xenvironment.RootFS;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 
 public class GuestProgramLauncherComponent extends EnvironmentComponent {
     private String guestExecutable;
-    private static int pid = -1;
+    private Process guest;
     private EnvVars envVars;
     private String box64Preset = Box64Preset.CONSERVATIVE;
     private Callback<Integer> terminationCallback;
-    private static final Object lock = new Object();
+    private final Object lock = new Object();
 
     @Override
     public void start() {
@@ -37,16 +37,20 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
             stop();
             extractBox64File();
             copyDefaultBox64RCFile();
-            pid = execGuestProgram();
+            try {
+                guest = execGuestProgram();
+            } catch (IOException e) {
+                throw new IllegalStateException("Box64: " + e.getMessage(), e);
+            }
         }
     }
 
     @Override
     public void stop() {
         synchronized (lock) {
-            if (pid != -1) {
-                Process.killProcess(pid);
-                pid = -1;
+            if (guest != null) {
+                guest.destroyForcibly();
+                guest = null;
             }
         }
     }
@@ -83,7 +87,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         this.box64Preset = box64Preset;
     }
 
-    private int execGuestProgram() {
+    private Process execGuestProgram() throws IOException {
         RootFS rootFS = environment.getRootFS();
         File rootDir = rootFS.getRootDir();
 
@@ -105,14 +109,26 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         File shmDir = new File(rootDir, "/tmp/shm");
         if (!shmDir.isDirectory()) shmDir.mkdirs();
 
-        String command = rootDir+"/usr/local/bin/box64 "+guestExecutable;
-
-        return ProcessHelper.exec(command, envVars, rootDir, (status) -> {
+        File box = new File(rootDir, "usr/local/bin/box64");
+        File loader = new File(rootDir, "lib/ld-linux-aarch64.so.1");
+        if (!box.canExecute() || !loader.canExecute()) {
+            throw new IOException("Runtime unavailable: " + (!box.canExecute() ? box : loader));
+        }
+        String command = box + " " + guestExecutable;
+        Callback<Integer> finished = status -> {
             synchronized (lock) {
-                pid = -1;
+                if (guest == null) return;
+                guest = null;
             }
             if (terminationCallback != null) terminationCallback.call(status);
-        });
+        };
+        try {
+            return ProcessHelper.start(command, envVars, rootDir, finished);
+        } catch (IOException e) {
+            // A relocated install can have a different interpreter path than the ELF header.
+            return ProcessHelper.start(loader + " --library-path " + rootFS.getLibDir() + " " + command,
+                    envVars, rootDir, finished);
+        }
     }
 
     private void extractBox64File() {
@@ -121,9 +137,10 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         String box64Version = preferences.getString("box64_version", DefaultVersion.BOX64);
         String currentBox64Version = preferences.getString("current_box64_version", "");
 
-        if (!box64Version.equals(currentBox64Version)) {
+        File binary = new File(environment.getRootFS().getRootDir(), "usr/local/bin/box64");
+        if (!box64Version.equals(currentBox64Version) || !binary.canExecute()) {
             GeneralComponents.extractFile(GeneralComponents.Type.BOX64, context, box64Version, DefaultVersion.BOX64);
-            preferences.edit().putString("current_box64_version", box64Version).apply();
+            if (binary.canExecute()) preferences.edit().putString("current_box64_version", box64Version).apply();
         }
     }
 
@@ -176,7 +193,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
     @Override
     public void onPause() {
         synchronized (lock) {
-            if (pid != -1) {
+            if (guest != null) {
                 List<ProcessHelper.PStat> processes = ProcessHelper.getChildProcesses();
                 for (int i = processes.size()-1; i >= 0; i--) {
                     ProcessHelper.PStat process = processes.get(i);
@@ -191,7 +208,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
     @Override
     public void onResume() {
         synchronized (lock) {
-            if (pid != -1) {
+            if (guest != null) {
                 List<ProcessHelper.PStat> processes = ProcessHelper.getChildProcesses();
                 for (int i = 0; i < processes.size(); i++) {
                     ProcessHelper.PStat process = processes.get(i);

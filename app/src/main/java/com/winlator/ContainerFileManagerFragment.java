@@ -381,7 +381,11 @@ public class ContainerFileManagerFragment extends BaseFileManagerFragment<FileIn
                 Intent intent = new Intent(activity, XServerDisplayActivity.class);
                 intent.putExtra("container_id", container.id);
                 intent.putExtra("exec_path", file.path);
-                activity.startActivity(intent);
+                if (file.path.toLowerCase(java.util.Locale.ROOT).endsWith(".exe")) {
+                    GameLaunch.choose(activity, intent, file.path);
+                } else {
+                    activity.startActivity(intent);
+                }
             }
             else {
                 folderStack.push(file);

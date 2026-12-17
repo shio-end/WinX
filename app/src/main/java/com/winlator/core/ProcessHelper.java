@@ -68,29 +68,36 @@ public abstract class ProcessHelper {
     }
 
     public static int exec(String command, EnvVars envVars, File workingDir, Callback<Integer> terminationCallback) {
-        int pid = -1;
         try {
-            ProcessBuilder processBuilder = (new ProcessBuilder(splitCommand(command))).directory(workingDir);
-            if (debugCallbacks.isEmpty()) processBuilder.redirectOutput(new File("/dev/null")).redirectErrorStream(true);
-
-            Map<String, String> environment = processBuilder.environment();
-            for (String name : envVars) environment.put(name, envVars.get(name));
-
-            java.lang.Process process = processBuilder.start();
+            java.lang.Process process = start(command, envVars, workingDir, terminationCallback);
             Field pidField = process.getClass().getDeclaredField("pid");
             pidField.setAccessible(true);
-            pid = pidField.getInt(process);
-            pidField.setAccessible(false);
-
-            if (!debugCallbacks.isEmpty()) {
-                createDebugThread(process.getInputStream());
-                createDebugThread(process.getErrorStream());
-            }
-
-            if (terminationCallback != null) createWaitForThread(process, terminationCallback);
+            return pidField.getInt(process);
+        } catch (IOException | ReflectiveOperationException | RuntimeException e) {
+            android.util.Log.e("WinX", "Cannot obtain process ID", e);
+            return -1;
         }
-        catch (Exception e) {}
-        return pid;
+    }
+
+    public static java.lang.Process start(String command, EnvVars envVars, File workingDir,
+                                          Callback<Integer> terminationCallback) throws IOException {
+        ProcessBuilder builder = new ProcessBuilder(splitCommand(command)).directory(workingDir);
+        boolean capture;
+        synchronized (debugCallbacks) {
+            capture = !debugCallbacks.isEmpty();
+        }
+        if (!capture) builder.redirectOutput(new File("/dev/null")).redirectErrorStream(true);
+        Map<String, String> environment = builder.environment();
+        if (envVars != null) {
+            for (String name : envVars) environment.put(name, envVars.get(name));
+        }
+        java.lang.Process process = builder.start();
+        if (capture) {
+            createDebugThread(process.getInputStream());
+            createDebugThread(process.getErrorStream());
+        }
+        if (terminationCallback != null) createWaitForThread(process, terminationCallback);
+        return process;
     }
 
     private static void createDebugThread(final InputStream inputStream) {

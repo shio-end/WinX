@@ -3,4 +3,11 @@
     <string name="winx_open">Open .exe</string>
     <string name="winx_hint">Put the extracted game folder in Download. On drive D: select the game or setup .exe to run it.</string>
     <string name="winx_error">Could not create game environment. Check free space and retry.</string>
+    <string name="winx_unreadable">Game file missing or unreadable</string>
+    <string name="winx_2d">2D compatibility (WineD3D + VirGL)</string>
+    <string name="winx_performance">Use configured profile (Performance)</string>
+    <string name="winx_report">Launch diagnostics</string>
+    <string name="winx_waiting">No game window after 30 seconds. Tap OK to wait or exit and try the other mode.</string>
+    <string name="winx_stopped">Wine stopped (code %1$d). Try the other launch mode.</string>
+    <string name="winx_status">WinHandler %1$s • App window %2$s</string>
 </resources>
