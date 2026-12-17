@@ -16,6 +16,14 @@
             android:background="@drawable/winx_button" android:textAllCaps="false"
             android:textColor="#0B2029" android:textSize="17sp" android:textStyle="bold"
             android:text="@string/winx_open" />
+
+        <Button
+            android:id="@+id/winxCheck"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:minHeight="48dp"
+            android:textAllCaps="false" android:textSize="15sp"
+            android:textColor="#C1D6EE" android:text="@string/winx_check" />
     </LinearLayout>
 
     <TextView

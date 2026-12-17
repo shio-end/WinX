@@ -2,7 +2,10 @@ package com.winlator.renderer;
 
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
+import android.opengl.GLES30;
 import android.opengl.GLES32;
+
+import io.shio.winx.core.DamageRegion;
 
 import com.winlator.xserver.Drawable;
 
@@ -18,6 +21,7 @@ public class Texture {
     protected boolean needsUpdate = true;
     private boolean flipY = false;
     protected Drawable owner;
+    private DamageRegion damage;
 
     public Texture(Drawable owner) {
         this.owner = owner;
@@ -113,6 +117,17 @@ public class Texture {
 
     public void setNeedsUpdate(boolean needsUpdate) {
         this.needsUpdate = needsUpdate;
+        if (damage != null) damage.invalidate();
+    }
+
+    public void markRegion(int x, int y, int width, int height) {
+        needsUpdate = true;
+        if (damage != null) damage.add(x, y, width, height);
+    }
+
+    // Only the software-backed path has a tightly packed BGRA buffer.
+    public void enablePartialUploads() {
+        if (damage == null && getClass() == Texture.class) damage = new DamageRegion();
     }
 
     public void updateFromDrawable() {
@@ -121,13 +136,29 @@ public class Texture {
         ByteBuffer data = owner.getData();
         if (!isAllocated()) {
             allocateTexture(owner.width, owner.height, data);
-        }
-        else if (needsUpdate) {
+        } else if (needsUpdate) {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
-            GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, owner.width, owner.height, format, GLES20.GL_UNSIGNED_BYTE, data);
+            if (damage != null && !owner.isUseSharedData() && data.position() == 0
+                    && damage.partial(owner.width, owner.height)) {
+                // GLES 3 can read the rectangle in place. Restore unpack defaults for other draws.
+                GLES20.glPixelStorei(GLES30.GL_UNPACK_ROW_LENGTH, owner.width);
+                GLES20.glPixelStorei(GLES30.GL_UNPACK_SKIP_ROWS, damage.y());
+                GLES20.glPixelStorei(GLES30.GL_UNPACK_SKIP_PIXELS, damage.x());
+                try {
+                    GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, damage.x(), damage.y(),
+                            damage.width(), damage.height(), format, GLES20.GL_UNSIGNED_BYTE, data);
+                } finally {
+                    GLES20.glPixelStorei(GLES30.GL_UNPACK_ROW_LENGTH, 0);
+                    GLES20.glPixelStorei(GLES30.GL_UNPACK_SKIP_ROWS, 0);
+                    GLES20.glPixelStorei(GLES30.GL_UNPACK_SKIP_PIXELS, 0);
+                }
+            } else {
+                GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, owner.width, owner.height, format, GLES20.GL_UNSIGNED_BYTE, data);
+            }
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
-            needsUpdate = false;
-        }
+        } else return;
+        needsUpdate = false;
+        if (damage != null) damage.clear();
     }
 
     public boolean isAllocated() {

@@ -218,7 +218,7 @@ public abstract class WineUtils {
         return false;
     }
 
-    public static void changeServicesStatus(Container container, byte startupSelection) {
+    public static void changeServicesStatus(Container container, byte startupSelection, boolean demandRpc, boolean rpcOnly) {
         final byte SERVICE_DISABLED = 4;
         final String[] services = {"BITS:3", "Eventlog:2", "HTTP:3", "LanmanServer:3", "NDIS:2", "PlugPlay:2", "RpcSs:3", "scardsvr:3", "Schedule:3", "Spooler:3", "StiSvc:3", "TermService:3", "Winmgmt:3", "wuauserv:3", "winebth:3"};
         final String[] extraServices = {"nsiproxy:2", "MSIServer:3", "FontCache:3"};
@@ -232,10 +232,15 @@ public abstract class WineUtils {
 
             for (String service : services) {
                 String name = service.substring(0, service.indexOf(":"));
-                int value = startupSelection != Container.STARTUP_SELECTION_NORMAL ? SERVICE_DISABLED : Character.getNumericValue(service.charAt(service.length()-1));
+                boolean rpc = name.equals("RpcSs");
+                if (rpcOnly && !rpc) continue;
+                // COM clients can start RpcSs on demand in fast 2D, without enabling automatic startup.
+                boolean enabled = startupSelection == Container.STARTUP_SELECTION_NORMAL || (rpc && demandRpc);
+                int value = enabled ? Character.getNumericValue(service.charAt(service.length()-1)) : SERVICE_DISABLED;
                 registryEditor.setDwordValue(controlSetPath+"\\Services\\"+name, "Start", value);
             }
 
+            if (rpcOnly) return;
             for (String service : extraServices) {
                 String name = service.substring(0, service.indexOf(":"));
                 int value = startupSelection == Container.STARTUP_SELECTION_AGGRESSIVE ? SERVICE_DISABLED : Character.getNumericValue(service.charAt(service.length()-1));

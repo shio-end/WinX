@@ -9,6 +9,9 @@ import android.opengl.GLSurfaceView;
 
 import androidx.core.graphics.ColorUtils;
 
+import io.shio.winx.core.FrameStats;
+import io.shio.winx.core.LayerPolicy;
+
 import com.winlator.R;
 import com.winlator.core.Bitmask;
 import com.winlator.core.Callback;
@@ -57,6 +60,27 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
     public final ViewTransformation viewTransformation = new ViewTransformation();
     private final Drawable rootCursorDrawable;
     private final ArrayList<RenderableWindow> renderableWindows = new ArrayList<>();
+    public final FrameStats frameStats = new FrameStats();
+    private volatile boolean fast2D;
+    private int firstWindowId = -1;
+    private Runnable firstFrameCallback;
+    private boolean drewTarget, measuring;
+    private int skipped;
+
+    public void setFast2D(boolean enabled) {
+        fast2D = enabled;
+    }
+
+    public void watchFirstDraw(int windowId, Runnable callback) {
+        // Keep target changes on the rendering thread. A splash window may close before drawing.
+        xServerView.queueEvent(() -> {
+            if (measuring) return;
+            firstWindowId = windowId;
+            firstFrameCallback = callback;
+            xServerView.requestRender();
+        });
+    }
+
     private boolean forceWindowsFullscreen;
     private volatile boolean fullscreen = false;
     private boolean toggleFullscreen = false;
@@ -122,10 +146,19 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
             viewportNeedsUpdate = true;
         }
 
+        skipped = 0;
         if (effectComposer.hasEffects()) {
             effectComposer.render();
         }
         else drawFrame();
+        if (drewTarget) {
+            drewTarget = false;
+            measuring = true;
+            firstWindowId = -1;
+            firstFrameCallback.run();
+            firstFrameCallback = null;
+        }
+        if (measuring) frameStats.frame(System.nanoTime(), skipped);
     }
 
     protected void drawFrame() {
@@ -224,7 +257,9 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
     private void renderWindowDrawable(Drawable drawable, int x, int y, boolean transparent, FullscreenTransformation fullscreenTransformation) {
         synchronized (drawable.renderLock) {
             Texture texture = drawable.getTexture();
+            if (fast2D) texture.enablePartialUploads();
             texture.updateFromDrawable();
+            if (firstFrameCallback != null && drawable.id == firstWindowId && texture.isAllocated()) drewTarget = true;
 
             if (fullscreenTransformation != null) {
                 XForm.set(tmpXForm1, fullscreenTransformation.x, fullscreenTransformation.y, fullscreenTransformation.width, fullscreenTransformation.height);
@@ -255,7 +290,23 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
         quadVertices.bind(windowMaterial.programId);
 
         try (XLock lock = xServer.lock(XServer.Lockable.DRAWABLE_MANAGER)) {
-            for (RenderableWindow window : renderableWindows) {
+            int start = 0;
+            if (measuring && fast2D && magnifierZoom == 1.0f && !screenOffsetYRelativeToCursor) {
+                for (int i = renderableWindows.size() - 1; i > 0; i--) {
+                    RenderableWindow layer = renderableWindows.get(i);
+                    Drawable d = layer.content;
+                    if (LayerPolicy.covers(xServer.screenInfo.width, xServer.screenInfo.height,
+                            layer.rootX, layer.rootY, d.width, d.height, layer.transparent,
+                            layer.fullscreenTransformation != null, !d.isOffscreenStorage()
+                            && d.getTexture() != null && d.getTexture().isAllocated())) {
+                        start = i;
+                        break;
+                    }
+                }
+            }
+            skipped = start;
+            for (int i = start; i < renderableWindows.size(); i++) {
+                RenderableWindow window = renderableWindows.get(i);
                 if (!window.content.isOffscreenStorage()) {
                     renderWindowDrawable(window.content, window.rootX, window.rootY, window.transparent, window.fullscreenTransformation);
                 }

@@ -21,6 +21,17 @@ public class GameLaunchTest {
         assertEquals("line 19", lines[11]);
     }
 
+    @Test public void firstPreExecOnlyAndStageDeltasAreRecorded() {
+        GameLaunch report = new GameLaunch();
+        report.markPreExec();
+        report.markPreExec();
+        report.mark("First GL draw");
+        String[] lines = report.details().split("\n");
+        assertEquals(2, lines.length);
+        assertTrue(lines[0].matches("[0-9]+ ms  First PRE_EXEC \\(\\+[0-9]+ ms\\)"));
+        assertTrue(lines[1].contains("First GL draw"));
+    }
+
     @Test(expected = IOException.class) public void startFailureReachesCaller() throws IOException {
         ProcessHelper.start(new File("missing/box64").getAbsolutePath(), null, null, null);
     }
