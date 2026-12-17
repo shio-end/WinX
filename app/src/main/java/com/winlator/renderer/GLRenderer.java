@@ -41,6 +41,12 @@ import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
 public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindowModificationListener, Pointer.OnPointerMotionListener {
+    private final java.util.concurrent.CountDownLatch surfaceReady = new java.util.concurrent.CountDownLatch(1);
+
+    public boolean awaitSurface() throws InterruptedException {
+        return surfaceReady.await(15, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
     public final XServerView xServerView;
     private final XServer xServer;
     protected final VertexAttribute quadVertices = new VertexAttribute("position", 2);
@@ -104,6 +110,7 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
         surfaceHeight = (short)height;
         viewTransformation.update(width, height, xServer.screenInfo.width, xServer.screenInfo.height);
         viewportNeedsUpdate = true;
+        if (width > 0 && height > 0) surfaceReady.countDown();
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.winlator;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.PictureInPictureParams;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -28,6 +29,7 @@ import androidx.preference.PreferenceManager;
 
 import com.google.android.material.navigation.NavigationView;
 import com.winlator.alsaserver.ALSAClient;
+import com.winlator.box64.Box64Preset;
 import com.winlator.container.AudioDrivers;
 import com.winlator.container.Container;
 import com.winlator.container.ContainerManager;
@@ -100,7 +102,6 @@ import org.json.JSONObject;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.concurrent.Executors;
 
 public class XServerDisplayActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
     private XServerView xServerView;
@@ -134,6 +135,16 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     private MagnifierView magnifierView;
     private DebugDialog debugDialog;
     private GameDisplay gameDisplay;
+    private final GameLaunch launch = new GameLaunch();
+    private final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
+    private boolean compatibility;
+    private volatile boolean gameWindowSeen;
+    private volatile boolean exiting;
+    private AlertDialog launchReport;
+    private boolean reportIsTimeout;
+    private final Runnable startupTimeout = () -> {
+        if (!gameWindowSeen && !exiting) showLaunchReport(getString(R.string.winx_waiting), false);
+    };
     public int frameRatingWindowId = -1;
     private Win32AppWorkarounds win32AppWorkarounds;
     private String screenEffectProfile;
@@ -147,7 +158,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         setContentView(R.layout.xserver_display_activity);
         ForegroundService.startSession(this);
 
-        final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
+        compatibility = getIntent().getBooleanExtra(GameLaunch.COMPATIBILITY, false);
         preferences = PreferenceManager.getDefaultSharedPreferences(this);
         boolean useAndroidClipboardOnWine = preferences.getBoolean("use_android_clipboard_on_wine", false);
         clipboardManager = useAndroidClipboardOnWine ? (ClipboardManager)getSystemService(CLIPBOARD_SERVICE) : null;
@@ -160,7 +171,11 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         ProcessHelper.removeAllDebugCallbacks();
         boolean enableLogs = preferences.getBoolean("enable_wine_debug", false) || preferences.getInt("box64_logs", 0) >= 1;
         if (enableLogs) ProcessHelper.addDebugCallback(debugDialog = new DebugDialog(this));
+        if (!isGenerateWineprefix()) {
+            ProcessHelper.addDebugCallback(launch::record);
+        }
         Menu menu = navigationView.getMenu();
+        menu.findItem(R.id.menu_item_launch_report).setVisible(!isGenerateWineprefix());
         menu.findItem(R.id.menu_item_logs).setVisible(enableLogs);
         navigationView.setNavigationItemSelectedListener(this);
 
@@ -225,6 +240,13 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 if (intent.hasExtra("exec_path")) win32AppWorkarounds.applyStartupWorkarounds(FileUtils.getName(intent.getStringExtra("exec_path")));
             }
 
+            if (compatibility) {
+                graphicsDriver = GraphicsDrivers.parseIdentifiers(graphicsDriver)[0] + "," + GraphicsDrivers.VIRGL;
+                graphicsDriverConfig = "";
+                dxwrapper = DXWrappers.WINED3D;
+                dxwrapperConfig = "";
+                screenInfo = resolveScreenInfo("1280x720");
+            }
             this.graphicsDriver = GraphicsDrivers.parseIdentifiers(graphicsDriver);
             this.graphicsDriverConfig = GraphicsDrivers.parseConfigs(graphicsDriver, graphicsDriverConfig);
             this.dxwrapper = DXWrappers.parseIdentifier(dxwrapper);
@@ -236,7 +258,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         inputControlsManager = new InputControlsManager(this);
         xServer = new XServer(this, screenInfo);
         xServer.setWinHandler(winHandler);
-        final boolean[] flags = {false, shortcut != null || getIntent().hasExtra("exec_path")};
+        final boolean[] desktopShown = {false};
         xServer.windowManager.addOnWindowModificationListener(new WindowManager.OnWindowModificationListener() {
             @Override
             public void onUpdateWindowContent(Window window) {
@@ -245,15 +267,20 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
             @Override
             public void onMapWindow(Window window) {
-                if (!flags[0] && window.isRenderable() && !window.getClassName().isEmpty()) {
-                    updateCursorVisibility();
-                    preloaderDialog.closeOnUiThread();
-                    flags[0] = true;
-                }
-
-                if (flags[1] && window.attributes.isViewable() && window.isDesktopWindow()) {
-                    window.attributes.setViewable(false);
-                    if (window.attributes.isEnabled()) window.disableAllDescendants();
+                if (window.isRenderable() && window.attributes.isViewable() && !window.getClassName().isEmpty()) {
+                    if (!desktopShown[0]) {
+                        desktopShown[0] = true;
+                        updateCursorVisibility();
+                        preloaderDialog.closeOnUiThread();
+                    }
+                    if (!gameWindowSeen && !window.isDesktopWindow() && window.getWidth() >= 64
+                            && window.getHeight() >= 48) {
+                        gameWindowSeen = true;
+                        runOnUiThread(() -> {
+                            xServerView.removeCallbacks(startupTimeout);
+                            if (reportIsTimeout && launchReport != null) launchReport.dismiss();
+                        });
+                    }
                 }
 
                 if (win32AppWorkarounds != null) win32AppWorkarounds.applyWindowWorkarounds(window);
@@ -268,14 +295,50 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
         setupUI();
 
-        Executors.newSingleThreadExecutor().execute(() -> {
-            if (!isGenerateWineprefix()) {
-                setupWineSystemFiles();
-                extractGraphicsDriverFiles();
-                changeWineAudioDriver();
+        if (container != null) {
+            launch.record(android.os.Build.MODEL + " • Android " + android.os.Build.VERSION.RELEASE);
+            launch.record(screenInfo + " • " + dxwrapper + " • " + String.join(" / ", graphicsDriver));
+            xServerView.postDelayed(startupTimeout, 30000);
+        }
+        new Thread(() -> {
+            try {
+                if (!xServerView.getRenderer().awaitSurface()) {
+                    throw new IllegalStateException("OpenGL ES surface timeout");
+                }
+                if (exiting) return;
+                if (!isGenerateWineprefix()) {
+                    setupWineSystemFiles();
+                    extractGraphicsDriverFiles();
+                    changeWineAudioDriver();
+                }
+                if (!exiting) setupXEnvironment();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (Exception | LinkageError e) {
+                android.util.Log.e("WinX", "Runtime startup failed", e);
+                runOnUiThread(() -> showLaunchReport(e.toString(), true));
             }
-            setupXEnvironment();
-        });
+        }, "WinX startup").start();
+    }
+
+    private void showLaunchReport(String reason, boolean stopped) {
+        if (exiting || isFinishing() || isDestroyed()) return;
+        xServerView.removeCallbacks(startupTimeout);
+        preloaderDialog.close();
+        if (launchReport != null) launchReport.dismiss();
+        reportIsTimeout = !stopped && !gameWindowSeen;
+        String report = reason + "\n\n" + getString(R.string.winx_status,
+                winHandler.isReady() ? "OK" : "…", gameWindowSeen ? "OK" : "…") + "\n" + launch.details();
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(R.string.winx_report)
+                .setMessage(report)
+                .setCancelable(!stopped)
+                .setNegativeButton(R.string.exit, (dialog, which) -> exit());
+        if (!stopped) builder.setPositiveButton(android.R.string.ok, null);
+        builder.setNeutralButton(android.R.string.copy, (dialog, which) -> {});
+        launchReport = builder.show();
+        launchReport.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
+                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("WinX", report)));
     }
 
     @Override
@@ -317,7 +380,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     @Override
     public void onResume() {
         super.onResume();
-        if (container != null) {
+        if (container != null && !compatibility) {
             if (gameDisplay == null) gameDisplay = new GameDisplay(this);
             gameDisplay.start();
         }
@@ -347,6 +410,11 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     @Override
     protected void onDestroy() {
+        exiting = true;
+        if (xServerView != null) xServerView.removeCallbacks(startupTimeout);
+        if (launchReport != null) launchReport.dismiss();
+        preloaderDialog.close();
+        ProcessHelper.removeAllDebugCallbacks();
         winHandler.stop();
         if (environment != null) environment.stopEnvironmentComponents();
         ForegroundService.stopSession(this);
@@ -415,6 +483,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 enterPictureInPictureMode(pipParams);
                 drawerLayout.closeDrawers();
                 break;
+            case R.id.menu_item_launch_report:
+                drawerLayout.closeDrawers();
+                showLaunchReport(getString(R.string.winx_report), false);
+                break;
             case R.id.menu_item_logs:
                 debugDialog.show();
                 drawerLayout.closeDrawers();
@@ -434,6 +506,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     }
 
     private void exit() {
+        if (exiting) return;
+        exiting = true;
         winHandler.stop();
         if (environment != null) environment.stopEnvironmentComponents();
 
@@ -498,7 +572,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         if (containerDataChanged) container.saveData();
     }
 
-    private void setupXEnvironment() {
+    private void setupXEnvironment() throws java.io.IOException {
         String rootPath = rootFS.getRootDir().getPath();
         envVars.put("MESA_DEBUG", "silent");
         envVars.put("MESA_NO_ERROR", "1");
@@ -507,7 +581,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
         boolean enableWineDebug = preferences.getBoolean("enable_wine_debug", false);
         String wineDebugChannels = preferences.getString("wine_debug_channels", SettingsFragment.DEFAULT_WINE_DEBUG_CHANNELS);
-        envVars.put("WINEDEBUG", enableWineDebug && !wineDebugChannels.isEmpty() ? "+"+wineDebugChannels.replace(",", ",+") : "-all");
+        envVars.put("WINEDEBUG", enableWineDebug && !wineDebugChannels.isEmpty() ? "+"+wineDebugChannels.replace(",", ",+") : "-all,err+all");
 
         FileUtils.clear(rootFS.getTmpDir());
 
@@ -516,15 +590,20 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         if (container != null) {
             if (container.getHUDMode() == FrameRating.Mode.FULL.ordinal()) envVars.put("X11_WND_GPU_INFO", "1");
 
-            String desktopName = shortcut != null || getIntent().hasExtra("exec_path") ? "nogui" : "shell";
-            String guestExecutable = "wine explorer /desktop="+desktopName+","+xServer.screenInfo+" "+getWineStartCommand();
+            String guestExecutable = "wine explorer /desktop=shell," + xServer.screenInfo + " " + getWineStartCommand();
             guestProgramLauncherComponent.setGuestExecutable(guestExecutable);
 
             envVars.putAll(container.getEnvVars());
             if (shortcut != null) envVars.putAll(shortcut.getExtra("envVars"));
             if (!envVars.has("WINEESYNC")) envVars.put("WINEESYNC", "1");
 
-            guestProgramLauncherComponent.setBox64Preset(shortcut != null ? shortcut.getExtra("box64Preset", container.getBox64Preset()) : container.getBox64Preset());
+            String preset = shortcut != null ? shortcut.getExtra("box64Preset", container.getBox64Preset()) : container.getBox64Preset();
+            if (compatibility) {
+                preset = Box64Preset.STABILITY;
+                envVars.put("WINEESYNC", "0");
+                envVars.put("mesa_glthread", "false");
+            }
+            guestProgramLauncherComponent.setBox64Preset(preset);
         }
 
         environment = new XEnvironment(this, rootFS);
@@ -562,7 +641,12 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         }
 
         guestProgramLauncherComponent.setEnvVars(envVars);
-        guestProgramLauncherComponent.setTerminationCallback((status) -> exit());
+        guestProgramLauncherComponent.setTerminationCallback(status -> runOnUiThread(() -> {
+            if (exiting) return;
+            if (container != null && (status != 0 || !gameWindowSeen)) {
+                showLaunchReport(getString(R.string.winx_stopped, status), true);
+            } else exit();
+        }));
         environment.addComponent(guestProgramLauncherComponent);
 
         if (isGenerateWineprefix()) {
@@ -573,9 +657,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             envVars.putAll(overrideEnvVars);
             overrideEnvVars = null;
         }
-        environment.startEnvironmentComponents();
-
+        if (exiting) return;
         winHandler.start();
+        environment.startEnvironmentComponents();
         envVars.clear();
         graphicsDriver = null;
         dxwrapperConfig = null;
@@ -738,7 +822,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         cacheId += "-"+graphicsDriver[1]+"-"+DefaultVersion.valueOf(graphicsDriver[1]);
 
         String currentGraphicsDriver = preferences.getString("current_graphics_driver", "");
-        boolean changed = !cacheId.equals(currentGraphicsDriver);
+        boolean changed = !cacheId.equals(currentGraphicsDriver) || !new File(rootFS.getLibDir(), "libGL.so.1").isFile();
         File rootDir = rootFS.getRootDir();
         File libDir = rootFS.getLibDir();
 
@@ -751,7 +835,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             FileUtils.delete(vulkanICDDir);
             vulkanICDDir.mkdirs();
 
-            preferences.edit().putString("current_graphics_driver", cacheId).apply();
+            preferences.edit().remove("current_graphics_driver").apply();
         }
 
         if (graphicsDriver[0].equals(GraphicsDrivers.TURNIP)) {
@@ -772,7 +856,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 envVars.put("ZINK_CONTEXT_THREADED", "1");
                 if (graphicsDriver[0].equals(GraphicsDrivers.VORTEK)) envVars.put("MESA_GL_VERSION_OVERRIDE", "3.3");
 
-                if (changed) TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "graphics_driver/zink-"+DefaultVersion.ZINK+".tzst", rootDir);
+                if (changed) installOpenGLDriver("zink-" + DefaultVersion.ZINK);
                 break;
             case GraphicsDrivers.VIRGL:
                 envVars.put("GALLIUM_DRIVER", "virpipe");
@@ -780,13 +864,22 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 envVars.put("VIRGL_SERVER_PATH", rootDir+UnixSocketConfig.VIRGL_SERVER_PATH);
                 VirGLConfigDialog.setEnvVars(graphicsDriverConfig[1], envVars);
 
-                if (changed) TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "graphics_driver/virgl-"+DefaultVersion.VIRGL+".tzst", rootDir);
+                if (changed) installOpenGLDriver("virgl-" + DefaultVersion.VIRGL);
                 break;
             case GraphicsDrivers.GLADIO:
                 envVars.put("GLADIO_NO_ERROR", "1");
 
-                if (changed || MainActivity.DEBUG_MODE) TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this, "graphics_driver/gladio-"+DefaultVersion.GLADIO+".tzst", rootDir);
+                if (changed || MainActivity.DEBUG_MODE) installOpenGLDriver("gladio-" + DefaultVersion.GLADIO);
                 break;
+        }
+        if (changed) preferences.edit().putString("current_graphics_driver", cacheId).apply();
+    }
+
+    private void installOpenGLDriver(String driver) {
+        boolean installed = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, this,
+                "graphics_driver/" + driver + ".tzst", rootFS.getRootDir());
+        if (!installed || !new File(rootFS.getLibDir(), "libGL.so.1").isFile()) {
+            throw new IllegalStateException("OpenGL: " + driver);
         }
     }
 

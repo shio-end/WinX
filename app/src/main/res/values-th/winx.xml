@@ -3,4 +3,11 @@
     <string name="winx_open">เลือกไฟล์ .exe</string>
     <string name="winx_hint">วางโฟลเดอร์เกมที่แตกไฟล์แล้วไว้ใน Download จากนั้นเปิดไดรฟ์ D: แล้วแตะไฟล์ .exe ของเกมหรือตัวติดตั้ง</string>
     <string name="winx_error">สร้างระบบเกมไม่ได้ โปรดตรวจพื้นที่ว่างแล้วลองอีกครั้ง</string>
+    <string name="winx_unreadable">ไม่พบไฟล์เกมหรือไม่มีสิทธิ์อ่าน</string>
+    <string name="winx_2d">เกม 2D • เน้นความเข้ากันได้ (WineD3D + VirGL)</string>
+    <string name="winx_performance">ใช้ค่าของโปรไฟล์เกม (Performance)</string>
+    <string name="winx_report">ข้อมูลการเปิดเกม</string>
+    <string name="winx_waiting">ยังไม่พบหน้าต่างเกมหลัง 30 วินาที กดตกลงเพื่อรอต่อ หรือออกแล้วลองอีกโหมด</string>
+    <string name="winx_stopped">Wine หยุดทำงาน (รหัส %1$d) ลองเปิดใหม่ด้วยอีกโหมด</string>
+    <string name="winx_status">WinHandler %1$s • หน้าต่างแอป %2$s</string>
 </resources>

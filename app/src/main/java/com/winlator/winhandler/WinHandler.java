@@ -16,7 +16,6 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -33,8 +32,8 @@ public class WinHandler {
     private final DatagramPacket sendPacket = new DatagramPacket(sendData.array(), sendData.capacity());
     private final DatagramPacket receivePacket = new DatagramPacket(receiveData.array(), receiveData.capacity());
     private final ArrayDeque<Runnable> actions = new ArrayDeque<>();
-    protected boolean initReceived = false;
-    private boolean running = false;
+    protected volatile boolean initReceived;
+    private volatile boolean running;
     private OnGetProcessInfoListener onGetProcessInfoListener;
     private OnPreExecListener onPreExecListener;
     private InetAddress localhost;
@@ -296,7 +295,6 @@ public class WinHandler {
 
         if (socket != null) {
             socket.close();
-            socket = null;
         }
 
         synchronized (actions) {
@@ -420,25 +418,18 @@ public class WinHandler {
         }
     }
 
-    public void start() {
-        try {
-            localhost = InetAddress.getLocalHost();
-        }
-        catch (UnknownHostException e) {
-            try {
-                localhost = InetAddress.getByName("127.0.0.1");
-            }
-            catch (UnknownHostException ex) {}
-        }
+    public boolean isReady() {
+        return initReceived;
+    }
 
+    public void start() throws IOException {
+        // WinHandler sends INIT and PRE_EXEC over IPv4 as soon as Wine starts.
+        localhost = InetAddress.getByName("127.0.0.1");
+        socket = new DatagramSocket(new InetSocketAddress(localhost, SERVER_PORT));
         running = true;
         startSendThread();
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
-                socket = new DatagramSocket(null);
-                socket.setReuseAddress(true);
-                socket.bind(new InetSocketAddress((InetAddress)null, SERVER_PORT));
-
                 while (running) {
                     socket.receive(receivePacket);
 
