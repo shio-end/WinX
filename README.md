@@ -1,0 +1,40 @@
+# WinX for Android
+
+WinX 0.1.0-alpha เป็นแอปรันเกม Windows บน Android 8 ขึ้นไป สำหรับเครื่อง ARM64 ที่รองรับไลบรารีแบบ 4 KB และ Vulkan ที่เข้ากันได้ แอปใช้ Wine 10.10 และ Box64 0.4.4
+
+## เริ่มเล่น
+
+1. แตกโฟลเดอร์เกมทั้งหมดไว้ใต้ `Download` รวมไฟล์ข้อมูลข้าง ๆ ตัวเกม
+2. เปิด WinX อนุญาตให้เข้าถึงไฟล์ แล้วรอให้ติดตั้งระบบครั้งแรก
+3. กด **เลือกไฟล์ .exe** หรือ **Open .exe** แล้วเข้าโฟลเดอร์เกมบนไดรฟ์ D: แตะไอคอนเกมหรือปุ่มเล่น หากติดตั้งผ่าน setup.exe ให้เข้าไดรฟ์ C: เพื่อหาเกมที่ติดตั้ง
+4. เกมออฟไลน์เปิดได้เมื่อไม่มีเน็ต ตัวอัปเดตในเกมใช้เครือข่ายมือถือหรือ Wi-Fi และต้องรองรับการทำงานผ่าน Wine เครื่องมืออัปเดตต้องเขียนไฟล์ในโฟลเดอร์เกมได้
+
+## ประสิทธิภาพ
+
+ครั้งแรกที่ใช้ปุ่มเปิดไฟล์ WinX สร้างโปรไฟล์ร่วมชื่อ WinX • Performance ใช้ Box64 Performance, DXVK และตัวนับ FPS ของหน้าต่างเกม เลือก Turnip เมื่อพบ Adreno 6xx–8xx ที่ตรวจจับได้ หรือ Vortek สำหรับ GPU อื่น ปรับได้ในเมนู Edit ของโปรไฟล์
+
+ความละเอียดเริ่มต้นคือ 854×480, 960×544 หรือ 1280×720 ตาม RAM จำนวนคอร์และรุ่น Adreno เมื่อหน่วยความจำต่ำหรือเครื่องร้อนจัดตอนเปิดเกม WinX จะลดความละเอียดเริ่มต้นชั่วคราวถ้าผู้ใช้ยังใช้ค่าเดิม ในเกม แอปขอรีเฟรชเรตสูงสุดที่ความละเอียดจอเดิมและเปลี่ยนไปขอค่าที่ใกล้ 60 Hz เมื่อร้อนจัดหรือเปิดโหมดประหยัดพลังงาน Android เป็นผู้เลือกโหมดที่ใช้จริง
+
+ยังไม่ได้วัด FPS หรือทดสอบตัวอัปเดตกับเกมบนมือถือจริง เกมที่ใช้ DRM หรือไดรเวอร์เฉพาะอาจเปิดไม่ได้
+
+## Build
+
+Use JDK 17, Android SDK 35, Build Tools 34.0.0, NDK 24.0.8215888 and CMake 3.22.1. Set ANDROID_HOME to the SDK path. Run `./gradlew :app:testReleaseUnitTest :app:assembleRelease`. Sign `app/build/outputs/apk/release/app-release-unsigned.apk` with apksigner and your own key. App ID is `io.shio.winx`. Keep the Java namespace for native JNI bindings.
+
+## Source and licensing
+
+Based on [Winlator by Bruno Dev](https://github.com/brunodev85/winlator-app/tree/dce5d3f6486ad36981ec0d74e780f99e5a0a4530), under [LGPL 2.1](LICENSE). WinX changes include quick launch, Thai launcher text, hardware-based defaults, thermal display mode selection, network DNS updates, GPU probing and a distinct package. Bundled rootfs, container, graphics and Box64 archives have been relocated from /data/data/com.winlator to /data/data/io.shio.winx with equal-length substitutions and updated tar checksums. Third-party components retain their licenses.
+
+## Credits and third-party apps
+
+
+- GLIBC Patches by [Termux Pacman](https://github.com/termux-pacman/glibc-packages)
+- Wine ([winehq.org](https://www.winehq.org/))
+- Box86/Box64 by [ptitseb](https://github.com/ptitSeb)
+- Mesa (Turnip/Zink/VirGL) ([mesa3d.org](https://www.mesa3d.org))
+- DXVK ([github.com/doitsujin/dxvk](https://github.com/doitsujin/dxvk))
+- VKD3D ([gitlab.winehq.org/wine/vkd3d](https://gitlab.winehq.org/wine/vkd3d))
+- CNC DDraw ([github.com/FunkyFr3sh/cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw))
+
+Special thanks to all the developers involved in these projects.<br>
+Thank you to all the people who believe in this project.

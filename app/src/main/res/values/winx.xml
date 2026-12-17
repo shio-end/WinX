@@ -1,0 +1,6 @@
+<resources>
+    <string name="winx_auto">Automatic graphics profile • FPS monitor</string>
+    <string name="winx_open">Open .exe</string>
+    <string name="winx_hint">Put the extracted game folder in Download. On drive D: select the game or setup .exe to run it.</string>
+    <string name="winx_error">Could not create game environment. Check free space and retry.</string>
+</resources>
