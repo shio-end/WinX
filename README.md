@@ -1,6 +1,6 @@
 # WinX for Android
 
-**[ดาวน์โหลด WinX Lite 0.2.1](https://github.com/shio-end/WinX/raw/refs/heads/lite-apk/WinX-Lite-0.2.1-arm64.apk)** สำหรับเปิดเกมจากไฟล์ในเครื่อง ติดตั้งทับ 0.2.0 ได้ หากติดตั้งใหม่ต้องดาวน์โหลดระบบอีกประมาณ 263 MB ผ่านเน็ต [วิธีใช้และซอร์สโค้ด](https://github.com/shio-end/WinX/tree/lite)
+**[ดาวน์โหลด WinX Lite 0.2.2](https://github.com/shio-end/WinX/raw/refs/heads/lite-apk/WinX-Lite-0.2.2-arm64.apk)** สำหรับเปิดเกมจากไฟล์ในเครื่อง เลือกโหมดกราฟิกรายเกมได้ ติดตั้งทับ 0.2.0 และ 0.2.1 ได้ หากติดตั้งใหม่ต้องดาวน์โหลดระบบอีกประมาณ 263 MB ผ่านเน็ต [วิธีใช้และซอร์สโค้ด](https://github.com/shio-end/WinX/tree/lite)
 
 **รุ่นเต็ม [WinX Ludashi 0.2.0-alpha](https://github.com/shio-end/WinX/tree/ludashi)** ใช้ Proton 11 ARM64EC และ FEXCore สำหรับ Android 9+ ARM64 [ดาวน์โหลด APK](https://github.com/shio-end/WinX/raw/refs/heads/ludashi-apk/WinX-Ludashi-0.2.0-alpha-arm64.apk) ติดตั้งคู่กับรุ่นเดิมได้โดยแยกเซฟภายในแอป
 
