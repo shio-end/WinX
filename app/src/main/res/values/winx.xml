@@ -11,4 +11,13 @@
     <string name="winx_get">Download runtime</string>
     <string name="winx_network">First setup downloads 263 MB. Wi-Fi recommended. Archives are removed after setup.</string>
     <string name="winx_failed">Setup failed. Check your connection and free space, then retry.</string>
+    <string name="winx_mode">Choose mode and play</string>
+    <string-array name="winx_modes">
+        <item>Automatic</item>
+        <item>Use existing profile</item>
+        <item>Classic 2D • DirectDraw</item>
+        <item>Black screen • WineD3D / OpenGL</item>
+        <item>DirectX 9–11 • DXVK</item>
+        <item>DirectX 12 • VKD3D</item>
+    </string-array>
 </resources>

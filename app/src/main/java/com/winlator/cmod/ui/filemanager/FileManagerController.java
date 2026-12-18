@@ -22,6 +22,7 @@ import com.winlator.cmod.core.FileUtils;
 import com.winlator.cmod.core.StringUtils;
 import com.winlator.cmod.core.WineUtils;
 import com.winlator.cmod.ui.ThemedAlertHost;
+import com.winlator.cmod.core.GameMode;
 import com.winlator.cmod.ui.ThemedProgressHost;
 import com.winlator.cmod.xenvironment.ImageFs;
 
@@ -132,6 +133,27 @@ public class FileManagerController {
             public void onRunFile(String path) {
                 File file = new File(path);
                 performContainerAction(file, container -> runFileDirectly(file, container));
+            }
+
+            @Override
+            public void onGameMode(String path) {
+                File file = new File(path);
+                performContainerAction(file, container -> {
+                    android.content.SharedPreferences prefs = androidx.preference.PreferenceManager
+                            .getDefaultSharedPreferences(activity);
+                    String key = GameMode.key(container.id, file);
+                    GameMode selected = GameMode.from(prefs.getString(key, "AUTO"));
+                    String[] labels = activity.getResources().getStringArray(R.array.winx_modes);
+                    List<ThemedAlertHost.ActionItem> options = new ArrayList<>();
+                    for (GameMode mode : GameMode.values()) {
+                        String label = (mode == selected ? "✓  " : "") + labels[mode.ordinal()];
+                        options.add(new ThemedAlertHost.ActionItem(label, () -> {
+                            prefs.edit().putString(key, mode.name()).apply();
+                            runFileDirectly(file, container);
+                        }));
+                    }
+                    ThemedAlertHost.actions(activity, activity.getString(R.string.winx_mode), options);
+                });
             }
 
             @Override
@@ -688,6 +710,10 @@ public class FileManagerController {
                 writer.println("Exec=env WINEPREFIX=\"" + winePrefix + "\" wine \"" + file.getAbsolutePath() + "\"");
                 writer.println("Type=Application");
                 writer.println("container_id:" + container.id);
+                if (file.getName().toLowerCase(Locale.ROOT).endsWith(".exe")) {
+                    writer.println("[Extra Data]");
+                    writer.println("winxLocal=1");
+                }
             }
 
             Intent intent = new Intent();
@@ -724,6 +750,10 @@ public class FileManagerController {
                 writer.println("Type=Application");
                 writer.println("Icon=" + displayName);
                 writer.println("container_id:" + container.id);
+                if (file.getName().toLowerCase(Locale.ROOT).endsWith(".exe")) {
+                    writer.println("[Extra Data]");
+                    writer.println("winxLocal=1");
+                }
             }
             WinToast.show(activity, UiStrings.get(R.string.ui_game_added_to_library), Toast.LENGTH_SHORT);
 

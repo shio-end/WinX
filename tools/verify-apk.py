@@ -16,6 +16,9 @@ for name in ("fexcore/fexcore-2611.tzst", "box64/box64-0.4.5.tzst", "graphics_dr
 
 with ZipFile(sys.argv[1]) as apk:
     names = apk.namelist()
+    for wrapper in ["dxwrapper/vkd3d-2.14.1", "dxwrapper/dxvk-2.3.1",
+                    "dxwrapper/dxvk-1.10.3", "ddrawrapper/cnc-ddraw"]:
+        assert "assets/" + wrapper + ".tzst" in names, wrapper
     assert apk.testzip() is None
     assert len(names) == len(set(names))
     assert not any(n.lower().endswith((".p12", ".pfx", ".jks", ".keystore", ".pass", "password.txt")) for n in names)
@@ -36,6 +39,6 @@ with ZipFile(sys.argv[1]) as apk:
         assert "assets/" + file not in names
         assert any(digest.encode() in data for data in dex)
     assert not any(n.startswith("assets/ludashisteam/") or n.endswith("/libludashisteam.so") for n in names)
-    for marker in (b"winx_direct", b"winx_file", b"openWinXFiles", b"markTouch"):
+    for marker in (b"winx_direct", b"winx_file", b"openWinXFiles", b"markTouch", b"winx.mode.", b"winxLocal", b"d3d12.dll", b"cnc-ddraw"):
         assert any(marker in data for data in dex), marker
     print("WinX ARM64 package OK: CRC, libraries, runtime hashes, WinX controls")

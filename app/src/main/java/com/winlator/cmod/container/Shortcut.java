@@ -111,7 +111,11 @@ public class Shortcut {
         this.icon = icon;
         this.iconFile = iconFile;
 
-        if (execArgs.contains("wine ")) {
+        int localStart = execArgs.indexOf(" wine \"");
+        if ("1".equals(getExtra("winxLocal")) && localStart >= 0 && execArgs.endsWith("\"")
+                && execArgs.length() > localStart + 8) {
+            this.path = execArgs.substring(localStart + 7, execArgs.length() - 1);
+        } else if (execArgs.contains("wine ")) {
             this.path = StringUtils.unescape(execArgs.substring(execArgs.lastIndexOf("wine ") + 4));
         } else {
             this.path = execArgs;

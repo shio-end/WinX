@@ -11,4 +11,13 @@
     <string name="winx_get">ดาวน์โหลดระบบ</string>
     <string name="winx_network">ตั้งค่าครั้งแรกใช้เน็ตประมาณ 263 MB แนะนำ Wi-Fi เมื่อติดตั้งเสร็จจะลบไฟล์บีบอัด</string>
     <string name="winx_failed">ติดตั้งไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตและพื้นที่ว่าง แล้วลองอีกครั้ง</string>
+    <string name="winx_mode">เลือกโหมดแล้วเล่น</string>
+    <string-array name="winx_modes">
+        <item>อัตโนมัติ</item>
+        <item>ใช้ค่าของโปรไฟล์เดิม</item>
+        <item>เกมเก่า 2D • DirectDraw</item>
+        <item>ภาพไม่ขึ้น • WineD3D / OpenGL</item>
+        <item>DirectX 9–11 • DXVK</item>
+        <item>DirectX 12 • VKD3D</item>
+    </string-array>
 </resources>

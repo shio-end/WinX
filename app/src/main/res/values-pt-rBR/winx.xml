@@ -11,4 +11,13 @@
     <string name="winx_get">Baixar sistema</string>
     <string name="winx_network">Instalação inicial de 263 MB. Use Wi-Fi. Os arquivos compactados serão removidos.</string>
     <string name="winx_failed">Verifique a conexão e o espaço disponível e tente de novo.</string>
+    <string name="winx_mode">Escolher modo e jogar</string>
+    <string-array name="winx_modes">
+        <item>Automático</item>
+        <item>Configuração do contêiner</item>
+        <item>2D clássico • DirectDraw</item>
+        <item>Tela preta • WineD3D / OpenGL</item>
+        <item>DirectX 9–11 • DXVK</item>
+        <item>DirectX 12 • VKD3D</item>
+    </string-array>
 </resources>
