@@ -148,6 +148,7 @@ interface FileManagerCallbacks {
     fun onDriveOptionSelected(id: String)
     fun onOpenDirectory(path: String)
     fun onRunFile(path: String)
+    fun onGameMode(path: String)
     fun onAddGame(path: String)
     fun onCopyFile(path: String)
     fun onCutFile(path: String)
@@ -370,6 +371,12 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
                     leadingIcon = { Icon(Icons.Outlined.PlayArrow, null) },
                     onClick = { menuExpanded = false; callbacks.onRunFile(entry.path) }
                 )
+                if (entry.path.endsWith(".exe", ignoreCase = true)) {
+                    DropdownMenuItem(
+                        text = { Text(androidx.compose.ui.res.stringResource(R.string.winx_mode)) },
+                        onClick = { menuExpanded = false; callbacks.onGameMode(entry.path) }
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(uiStr(R.string.ui_add_this_game)) },
                     leadingIcon = { Icon(Icons.Outlined.Add, null) },

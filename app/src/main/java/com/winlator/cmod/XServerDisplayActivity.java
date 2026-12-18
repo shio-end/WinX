@@ -70,6 +70,7 @@ import com.winlator.cmod.contents.ContentProfile;
 import com.winlator.cmod.contents.ContentsManager;
 import com.winlator.cmod.contents.AdrenotoolsManager;
 import com.winlator.cmod.core.AppUtils;
+import com.winlator.cmod.core.GameMode;
 import com.winlator.cmod.core.DefaultVersion;
 import com.winlator.cmod.core.AudioOutputSettings;
 import com.winlator.cmod.core.EnvVars;
@@ -1187,7 +1188,30 @@ public class XServerDisplayActivity extends AppCompatActivity {
             touchpadView.releasePointerCapture();
     }
 
+    private boolean isLocalGame() {
+        return shortcut != null && "1".equals(shortcut.getExtra("winxLocal"))
+                && shortcut.path.startsWith("/") && shortcut.path.toLowerCase(java.util.Locale.ROOT).endsWith(".exe");
+    }
+
+    private void configureLocalGame() {
+        if (!isLocalGame()) return;
+        File exe = new File(shortcut.path);
+        GameMode mode = GameMode.from(preferences.getString(GameMode.key(container.id, exe), "AUTO"));
+        if (mode == GameMode.AUTO) {
+            // Respect explicit per-shortcut settings and non-default graphics configurations.
+            if (!Container.DEFAULT_DXWRAPPER.equals(dxwrapper) ||
+                    !"None".equals(dxwrapperConfig.get("vkd3dVersion")) ||
+                    !"none".equals(dxwrapperConfig.get("ddrawrapper"))) return;
+            mode = GameMode.detect(exe);
+        }
+        dxwrapper = mode.apply(dxwrapper, dxwrapperConfig);
+        if (mode == GameMode.CLASSIC)
+            envVars.put("CNC_DDRAW_CONFIG_FILE", "C:\\windows\\syswow64\\ddraw.ini");
+        Log.i("WinXLite", "Graphics profile: " + mode);
+    }
+
     private void setupWineSystemFiles() {
+        configureLocalGame();
         String imgVersion = String.valueOf(imageFs.getVersion());
         boolean containerDataChanged = false;
 
@@ -3673,13 +3697,17 @@ public class XServerDisplayActivity extends AppCompatActivity {
                 args += "\"" + shortcut.path + "\"" + execArgs;
             } else {
                 String fullPath = shortcut.path.replace("\"", "");
+                if (isLocalGame()) {
+                    fullPath = GameMode.windowsPath(fullPath, container.getRootDir().getAbsolutePath(),
+                            container.drivesIterator());
+                }
                 String exeDir;
                 String filename;
 
                 if (fullPath.contains("\\")) {
                     int lastSlash = fullPath.lastIndexOf("\\");
                     if (lastSlash != -1) {
-                        exeDir = fullPath.substring(0, lastSlash);
+                        exeDir = fullPath.substring(0, lastSlash == 2 && fullPath.charAt(1) == ':' ? 3 : lastSlash);
                         filename = fullPath.substring(lastSlash + 1);
                     } else {
                         exeDir = "D:\\";
