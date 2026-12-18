@@ -8,4 +8,7 @@
     <string name="winx_hint">Game folder in Download • Keep the data files next to the .exe</string>
     <string name="winx_retry">Retry setup</string>
     <string name="winx_launch">Starting game</string>
+    <string name="winx_get">Download runtime</string>
+    <string name="winx_network">First setup downloads 263 MB. Wi-Fi recommended. Archives are removed after setup.</string>
+    <string name="winx_failed">Setup failed. Check your connection and free space, then retry.</string>
 </resources>

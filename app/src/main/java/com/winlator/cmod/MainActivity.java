@@ -98,12 +98,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        com.winlator.cmod.stores.StoreSessions.resumeForLibrary();
-    }
-
-    @Override
     protected void onCreate(Bundle savedInstanceState) {
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
 
@@ -155,6 +149,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
         drawerLayout = findViewById(R.id.DrawerLayout);
         navigationView = findViewById(R.id.NavigationView);
+        navigationView.getMenu().findItem(R.id.main_menu_steam).setVisible(false);
         navigationView.setNavigationItemSelectedListener(this);
         navigationView.setBackgroundColor(Color.parseColor("#0B0D12"));
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
@@ -418,8 +413,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
         switch (item.getItemId()) {
             case R.id.main_menu_steam:
-                com.winlator.cmod.steam.SteamLibrary.showMenu(this);
-                break;
+                return false;
             case R.id.main_menu_shortcuts:
                 show(new ShortcutsFragment(), false);
                 break;

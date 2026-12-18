@@ -8,4 +8,7 @@
     <string name="winx_hint">Pasta do jogo em Download • Mantenha os dados junto do arquivo .exe</string>
     <string name="winx_retry">Tentar novamente</string>
     <string name="winx_launch">Iniciando jogo</string>
+    <string name="winx_get">Baixar sistema</string>
+    <string name="winx_network">Instalação inicial de 263 MB. Use Wi-Fi. Os arquivos compactados serão removidos.</string>
+    <string name="winx_failed">Verifique a conexão e o espaço disponível e tente de novo.</string>
 </resources>

@@ -166,7 +166,7 @@ tasks.register("downloadBundledFreedreno") {
 }
 preBuild.dependsOn(downloadBundledFreedreno)
 downloadProton.dependsOn(downloadImageFS)
-preBuild.dependsOn(downloadProton)
+
 preBuild.dependsOn(downloadComponentTools)
 
 // Package the NDK C++ runtime separately for the standalone PulseAudio daemon.
@@ -206,8 +206,8 @@ android {
         // We’re preserving Winlator’s request to keep targetSdkVersion at 28
         targetSdkVersion 28
 
-        versionCode 38
-        versionName "0.2.0-alpha"
+        versionCode 39
+        versionName "0.2.1-lite"
 
         // Signed provenance for the Actions updater; local builds have no CI identity.
         def ciBranch = System.getenv("GITHUB_REF_NAME") ?: ""
@@ -264,8 +264,13 @@ android {
     }
 
     // If you want to be sure modern JNI packaging is used:
+    androidResources {
+        ignoreAssetsPattern = "imagefs.tar.zst:proton-11.0-7-arm64ec.tar.zst:ludashisteam:proton-9.0-x86_64_container_pattern.tzst"
+    }
     packagingOptions {
+        dex { useLegacyPackaging = true }
         jniLibs {
+            excludes += ["**/libludashisteam.so"]
             useLegacyPackaging = true
             pickFirsts += ['**/libc++_shared.so']
         }

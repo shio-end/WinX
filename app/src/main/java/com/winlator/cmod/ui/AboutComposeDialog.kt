@@ -57,7 +57,7 @@ object AboutComposeDialog {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Image(icon, contentDescription = null, modifier = Modifier.size(68.dp))
-                    Text("WinX Ludashi", style = MaterialTheme.typography.headlineSmall,
+                    Text("WinX Lite", style = MaterialTheme.typography.headlineSmall,
                         textAlign = TextAlign.Center)
                     Text(uiStr(R.string.version) + " " + info.versionName.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
@@ -71,7 +71,7 @@ object AboutComposeDialog {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val horizontal = maxWidth >= 260.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.2f
                     val github: @Composable (Modifier) -> Unit = { modifier ->
-                        OutlinedButton(onClick = { uri.openUri("https://github.com/shio-end/WinX/tree/ludashi") },
+                        OutlinedButton(onClick = { uri.openUri("https://github.com/shio-end/WinX/tree/lite") },
                             modifier = modifier, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
                             Text("GitHub", style = MaterialTheme.typography.labelMedium)
                         }

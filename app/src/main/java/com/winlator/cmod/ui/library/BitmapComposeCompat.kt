@@ -157,10 +157,6 @@ internal fun LibraryRoot(
                 Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 30.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                LibraryAddGamesChoice("Stores", Icons.Outlined.Storefront) {
-                    showAddGames.value = false
-                    activity?.startActivity(Intent(activity, com.winlator.cmod.steam.StoresActivity::class.java))
-                }
                 LibraryAddGamesChoice("File Manager", Icons.Outlined.FolderOpen) {
                     showAddGames.value = false
                     activity?.navigateToMainDestination(R.id.main_menu_file_manager)
@@ -413,9 +409,7 @@ private fun LibraryFilters(filter: LibraryFilter, select: (LibraryFilter) -> Uni
                         showUninstalled.value = !showUninstalled.value
                         context.getSharedPreferences("library_compose_state", 0).edit().putBoolean("show-uninstalled", showUninstalled.value).apply()
                     })
-                DropdownMenuItem(text = { Text(uiStr(R.string.gog_manage_stores)) }, onClick = {
-                    expanded = false; context.startActivity(Intent(context, com.winlator.cmod.steam.StoresActivity::class.java))
-                })
+
             }
         }
     }

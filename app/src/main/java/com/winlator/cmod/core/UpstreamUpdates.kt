@@ -79,7 +79,7 @@ object UpstreamUpdates {
                       initial: AvailableUpdate? = null) {
         if (activity.packageName == "io.shio.winx.luda") {
             onDismiss()
-            val url = Uri.parse("https://github.com/shio-end/WinX/tree/ludashi-apk")
+            val url = Uri.parse("https://github.com/shio-end/WinX/tree/lite-apk")
             runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url)) }
             return
         }

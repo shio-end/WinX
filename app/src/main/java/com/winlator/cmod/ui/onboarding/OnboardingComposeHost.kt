@@ -75,7 +75,7 @@ class OnboardingComposeController internal constructor(
 ) {
     fun updateCore(ready: Boolean, progress: Int) {
         coreReady.value = ready
-        coreProgress.value = progress.coerceIn(0, 100)
+        coreProgress.value = progress.coerceIn(-2, 100)
     }
 
     fun updateBundledRuntime(installed: Boolean, inUse: Boolean) {
@@ -276,11 +276,18 @@ private fun OnboardingFlow(
                 Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
                     Column(modifier = Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState())
                         .padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("WinX Ludashi", style = MaterialTheme.typography.headlineMedium)
+                        Text("WinX Lite", style = MaterialTheme.typography.headlineMedium)
                         Text("Proton 11 ARM64EC  •  FEXCore  •  1280 × 720",
                             color = MaterialTheme.colorScheme.primary)
                         Text(stringResource(R.string.winx_hint))
-                        if (!installed || containerPreparing.value) {
+                        if (!installed && (progress.value < 0 || ready.value)) {
+                            Text(stringResource(if (progress.value == -2) R.string.winx_failed else R.string.winx_network))
+                            Button(onClick = {
+                                if (ready.value) cb.onInstallBundledRuntime() else cb.onRetryCore()
+                            }, enabled = installing.value == null, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(if (progress.value == -2) R.string.winx_retry else R.string.winx_get))
+                            }
+                        } else if (!installed || containerPreparing.value) {
                             Text(if (containerPreparing.value) stringResource(R.string.winx_profile)
                                 else stringResource(R.string.winx_preparing) + "   " + progress.value + "%")
                             LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -294,7 +301,7 @@ private fun OnboardingFlow(
                             Text(stringResource(R.string.winx_quick))
                         }
                         TextButton(onClick = { page = OnboardingPage.Theme },
-                            enabled = !containerPreparing.value, modifier = Modifier.fillMaxWidth()) {
+                            enabled = ready.value && !containerPreparing.value, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.winx_advanced))
                         }
                     }

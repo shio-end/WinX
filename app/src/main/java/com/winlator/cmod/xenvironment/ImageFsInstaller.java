@@ -48,17 +48,6 @@ public abstract class ImageFsInstaller {
         }
     }
 
-    private static void installOptionalGoldberg(Context context) {
-        Thread worker = new Thread(() -> {
-            try {
-                com.winlator.cmod.steam.SteamGoldberg.INSTANCE.ensureInstalled(context.getApplicationContext());
-            } catch (Exception error) {
-                android.util.Log.w("ImageFsInstaller", "Optional Goldberg installation failed", error);
-            }
-        }, "GoldbergComponentInstall");
-        worker.start();
-    }
-
     public static boolean installWineArchive(final Context context, String version, File archiveFile) {
         File rootDir = ImageFs.find(context).getRootDir();
         File outFile = new File(rootDir, "opt/" + version);
@@ -70,28 +59,23 @@ public abstract class ImageFsInstaller {
         return success;
     }
 
-    public static void installWineFromAssets(final DownloadProgressDialog dialog, final AppCompatActivity activity) {
-        String[] versions = activity.getResources().getStringArray(R.array.wine_entries);
-        File rootDir = ImageFs.find(activity).getRootDir();
-        final byte compressionRatio = 22;
+    private static final java.util.concurrent.Executor INSTALL = Executors.newSingleThreadExecutor();
 
-        if (dialog != null) activity.runOnUiThread(() -> dialog.setMessage(R.string.installing_wine_files));
+    private static boolean unpackProton(Context context, File archive) {
+        File dir = new File(ImageFs.find(context).getRootDir(), "opt/" + WineInfo.MAIN_WINE_VERSION.identifier());
+        dir.mkdirs();
+        return TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, archive, dir)
+                && com.winlator.cmod.core.WineRuntimeGuard.isBundledMainInstalled(context);
+    }
 
-        for (String version : versions) {
-            File outFile = new File(rootDir, "opt/" + version);
-            outFile.mkdirs();
-            final long contentLength = (long)(FileUtils.getSize(activity, version + ".tar.zst") * (100.0f / compressionRatio));
-            AtomicLong totalSizeRef = new AtomicLong();
-
-            TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, activity, version + ".tar.zst", outFile, (file, size) -> {
-                if (size > 0) {
-                    long totalSize = totalSizeRef.addAndGet(size);
-                    final int progress = (int)(((float)totalSize / contentLength) * 100);
-                    if (dialog != null) activity.runOnUiThread(() -> dialog.setProgress(progress));
-                }
-                return file;
-            });
-         }
+    public static synchronized void installWineFromAssets(DownloadProgressDialog dialog, AppCompatActivity activity) {
+        try {
+            File archive = LitePack.PROTON.fetch(activity.getNoBackupFilesDir(), n -> {});
+            if (!unpackProton(activity, archive)) throw new java.io.IOException("Cannot install Proton");
+            archive.delete();
+        } catch (Exception e) {
+            throw new IllegalStateException("Cannot prepare Proton", e);
+        }
     }
 
     public static void installDriversFromAssets(final DownloadProgressDialog dialog, final AppCompatActivity activity) {
@@ -118,101 +102,61 @@ public abstract class ImageFsInstaller {
     }
 
     public static void installFromAssets(final MainActivity activity, onInstallationFinish callback) {
-        AppUtils.keepScreenOn(activity);
-        ImageFs imageFs = ImageFs.find(activity);
-        File rootDir = imageFs.getRootDir();
-
-        SettingsFragment.resetEmulatorsVersion(activity);
-
-        final DownloadProgressDialog dialog = new DownloadProgressDialog(activity);
+        DownloadProgressDialog dialog = new DownloadProgressDialog(activity);
         dialog.show(R.string.installing_system_files);
-        
-        Executors.newSingleThreadExecutor().execute(() -> {
-            clearRootDir(rootDir);
-            final byte compressionRatio = 22;
-            final long contentLength = (long)(FileUtils.getSize(activity, "imagefs.tar.zst") * (100.0f / compressionRatio));
-            AtomicLong totalSizeRef = new AtomicLong();
-
-            boolean success = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, activity, "imagefs.tar.zst", rootDir, (file, size) -> {
-                if (size > 0) {
-                    long totalSize = totalSizeRef.addAndGet(size);
-                    final int progress = (int)(((float)totalSize / contentLength) * 100);
-                    activity.runOnUiThread(() -> dialog.setProgress(progress));
-                }
-                return file;
-            });
-
-            if (success) {
-                installWineFromAssets(dialog, activity);
-                installDriversFromAssets(dialog, activity);
-                installOptionalGoldberg(activity);
-                imageFs.createImgVersionFile(LATEST_VERSION);
-                FileUtils.symlink("libSDL2-2.0.so", new File(imageFs.getLibDir(), "libSDL2-2.0.so.0").getAbsolutePath());
-                resetContainerImgVersions(activity);
+        installFromAssetsSilently(activity, new InstallationProgressListener() {
+            public void onProgress(int value) { dialog.setProgress(value); }
+            public void onFinished(boolean success) {
+                dialog.closeOnUiThread();
+                if (success && callback != null) callback.call();
+                if (!success) AppUtils.showToast(activity, R.string.winx_failed);
             }
-            else AppUtils.showToast(activity, R.string.unable_to_install_system_files);
-            
-            dialog.closeOnUiThread();
-            activity.runOnUiThread(() -> {if (callback != null) callback.call();});
         });
     }
 
-    public static void installFromAssetsSilently(final AppCompatActivity activity,
-                                                   final InstallationProgressListener listener) {
+    public static void installFromAssetsSilently(AppCompatActivity activity, InstallationProgressListener listener) {
         AppUtils.keepScreenOn(activity);
-        ImageFs imageFs = ImageFs.find(activity);
-        File rootDir = imageFs.getRootDir();
-        SettingsFragment.resetEmulatorsVersion(activity);
-
-        Executors.newSingleThreadExecutor().execute(() -> {
+        INSTALL.execute(() -> {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-            clearRootDir(rootDir);
-            final byte compressionRatio = 22;
-            final long contentLength = (long)(FileUtils.getSize(activity, "imagefs.tar.zst") * (100.0f / compressionRatio));
-            AtomicLong totalSizeRef = new AtomicLong();
-            AtomicLong lastProgressDispatch = new AtomicLong(0L);
-            AtomicInteger lastPublishedProgress = new AtomicInteger(-1);
-
-            boolean success = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, activity,
-                    "imagefs.tar.zst", rootDir, (file, size) -> {
-                        if (size > 0 && contentLength > 0) {
-                            long totalSize = totalSizeRef.addAndGet(size);
-                            int progress = Math.min(75, (int)(((float)totalSize / contentLength) * 75));
-                            long now = SystemClock.uptimeMillis();
-                            int previous = lastPublishedProgress.get();
-                            if (progress > previous
-                                    && (progress >= 75 || progress - previous >= 2)
-                                    && now - lastProgressDispatch.get() >= 120L) {
-                                lastProgressDispatch.set(now);
-                                lastPublishedProgress.set(progress);
-                                if (listener != null) {
-                                    activity.runOnUiThread(() -> listener.onProgress(progress));
-                                }
-                            }
-                        }
-                        return file;
-                    });
-
-            if (success) {
-                installWineFromAssets(null, activity);
-                if (listener != null) activity.runOnUiThread(() -> listener.onProgress(88));
-                installDriversFromAssets(null, activity);
-                installOptionalGoldberg(activity);
-                if (listener != null) activity.runOnUiThread(() -> listener.onProgress(96));
-                imageFs.createImgVersionFile(LATEST_VERSION);
-                FileUtils.symlink("libSDL2-2.0.so",
-                        new File(imageFs.getLibDir(), "libSDL2-2.0.so.0").getAbsolutePath());
-                resetContainerImgVersions(activity);
-            } else {
-                AppUtils.showToast(activity, R.string.unable_to_install_system_files);
+            java.util.function.IntConsumer notify = n -> activity.runOnUiThread(() -> listener.onProgress(n));
+            boolean success = false;
+            try {
+                installCore(activity, notify);
+                success = true;
+            } catch (Exception error) {
+                android.util.Log.e("WinXLite", "Core setup failed", error);
             }
-
             final boolean completed = success;
-            activity.runOnUiThread(() -> {
-                if (listener != null && completed) listener.onProgress(100);
-                if (listener != null) listener.onFinished(completed);
-            });
+            activity.runOnUiThread(() -> listener.onFinished(completed));
         });
+    }
+
+    private static synchronized void installCore(AppCompatActivity activity, java.util.function.IntConsumer notify) throws Exception {
+        File staging = activity.getNoBackupFilesDir();
+        long total = LitePack.IMAGE.size + LitePack.PROTON.size;
+        File image = LitePack.IMAGE.fetch(staging, n -> notify.accept((int)(60 * n / total)));
+        File proton = LitePack.PROTON.fetch(staging, n -> notify.accept((int)(60 * (LitePack.IMAGE.size + n) / total)));
+        ImageFs fs = ImageFs.find(activity);
+        File root = fs.getRootDir();
+        SettingsFragment.resetEmulatorsVersion(activity);
+        clearRootDir(root);
+        AtomicLong bytes = new AtomicLong();
+        AtomicInteger last = new AtomicInteger(60);
+        if (!TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, image, root, (file, size) -> {
+            int percent = 60 + (int)Math.min(24, bytes.addAndGet(Math.max(0, size)) * 5 / LitePack.IMAGE.size);
+            if (last.getAndSet(percent) != percent) notify.accept(percent);
+            return file;
+        })) throw new java.io.IOException("ImageFS extraction failed");
+        image.delete();
+        notify.accept(85);
+        if (!unpackProton(activity, proton)) throw new java.io.IOException("Proton extraction failed");
+        proton.delete();
+        notify.accept(95);
+        installDriversFromAssets(null, activity);
+        FileUtils.symlink("libSDL2-2.0.so", new File(fs.getLibDir(), "libSDL2-2.0.so.0").getAbsolutePath());
+        resetContainerImgVersions(activity);
+        fs.createImgVersionFile(LATEST_VERSION);
+        notify.accept(100);
     }
 
     public static boolean installIfNeeded(final MainActivity activity, onInstallationFinish callback) {

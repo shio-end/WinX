@@ -118,7 +118,7 @@ public class OnboardingActivity extends AppCompatActivity {
 
         ImageFs imageFs = ImageFs.find(this);
         coreReady = imageFs.isValid() && imageFs.getVersion() >= ImageFsInstaller.LATEST_VERSION;
-        coreProgress = coreReady ? 100 : 0;
+        coreProgress = coreReady ? 100 : -1;
 
         composeController = OnboardingComposeHost.attach(
                 this,
@@ -192,7 +192,6 @@ public class OnboardingActivity extends AppCompatActivity {
         syncComposeCatalog();
         loadCatalog();
         loadRemoteDrivers();
-        if (!coreReady) startCoreInstallation();
     }
 
     @Override
@@ -203,6 +202,8 @@ public class OnboardingActivity extends AppCompatActivity {
 
     private void startCoreInstallation() {
         if (installBusy) return;
+        installBusy = true;
+        composeController.updateCore(false, 0);
         ImageFsInstaller.installFromAssetsSilently(this, new ImageFsInstaller.InstallationProgressListener() {
             @Override
             public void onProgress(int progress) {
@@ -212,14 +213,15 @@ public class OnboardingActivity extends AppCompatActivity {
 
             @Override
             public void onFinished(boolean success) {
+                installBusy = false;
                 coreReady = success;
-                coreProgress = success ? 100 : 0;
+                coreProgress = success ? 100 : -2;
                 composeController.updateCore(coreReady, coreProgress);
                 refreshBundledRuntimeState();
                 syncComposeCatalog();
                 if (!success) {
                     Toast.makeText(OnboardingActivity.this,
-                            "WinZ core installation failed. Tap retry to try again.", Toast.LENGTH_LONG).show();
+                            getString(R.string.winx_failed), Toast.LENGTH_LONG).show();
                 }
             }
         });
